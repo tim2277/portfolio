@@ -13,18 +13,18 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/mdx": "^8.1.0",
+    "@astrojs/mdx": "^8.1.6",
     "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4",
+    "@astrojs/sitemap": "^3.7.6",
     "@fontsource-variable/fraunces": "^5.3.0",
-    "astro": "^7.4.0"
+    "astro": "^7.4.13"
   },
   "allowScripts": {
     "esbuild": true
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "satteri": "^0.10.3",
+    "@astrojs/check": "^0.9.12",
+    "satteri": "^0.11.7",
     "typescript": "^6.0.3"
   }
 }
