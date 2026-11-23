@@ -45,6 +45,26 @@
     "start": 0,
     "seconds": 12
   },
+  "podcast-interview": {
+    "file": "podcast-interview.mp3",
+    "title": "Podcast Interview Youtube Music",
+    "by": "FreeMusicForVideo",
+    "source": "https://pixabay.com/music/lofi-podcast-interview-youtube-music-462859/",
+    "licence": "Pixabay Content License",
+    "sha256": "3770e23670ad449ef7558ed96062bef0fb028b2aa6db23bba4ba25fba17f4c0a",
+    "start": 0,
+    "seconds": 12
+  },
+  "podcast-interview-beat": {
+    "file": "podcast-interview.mp3",
+    "title": "Podcast Interview Youtube Music",
+    "by": "FreeMusicForVideo",
+    "source": "https://pixabay.com/music/lofi-podcast-interview-youtube-music-462859/",
+    "licence": "Pixabay Content License",
+    "sha256": "3770e23670ad449ef7558ed96062bef0fb028b2aa6db23bba4ba25fba17f4c0a",
+    "start": 15,
+    "seconds": 5
+  },
   "punk-2000s": {
     "file": "punk-2000s.mp3",
     "title": "Punk Rock Rebellion",

@@ -118,7 +118,11 @@ export function words(fragment) {
     .filter(Boolean);
 }
 
-export function speak(fragment, voice, { lang = 'en-GB', pitch } = {}) {
-  const body = pitch ? `<prosody pitch="${pitch}">${fragment}</prosody>` : fragment;
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${lang}"><voice name="${voice}"><lang xml:lang="${lang}">${body}</lang></voice></speak>`;
+// lang: null sends no <lang>, leaving the voice in its own accent: Opus is Brian HD untagged.
+// Every recording before the speaker map passed a lang, so their requests, and cache, are unchanged.
+export function speak(fragment, voice, { lang = 'en-GB', pitch, rate } = {}) {
+  const moves = [pitch && `pitch="${pitch}"`, rate && `rate="${rate}"`].filter(Boolean).join(' ');
+  const body = moves ? `<prosody ${moves}>${fragment}</prosody>` : fragment;
+  const tagged = lang ? `<lang xml:lang="${lang}">${body}</lang>` : body;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${lang ?? voice.slice(0, 5)}"><voice name="${voice}">${tagged}</voice></speak>`;
 }

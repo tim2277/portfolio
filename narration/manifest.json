@@ -76,5 +76,17 @@
       "punk-2000s"
     ],
     "sidecar": "0e217391ccfc84522c41d20fedfe283538d0b3a2bbde3acccbba2cf442ec8cfb"
+  },
+  "posts/the-secret-life-of-brian": {
+    "file": "posts/the-secret-life-of-brian.6be71c7cf836.opus",
+    "seconds": 1787,
+    "bytes": 6708922,
+    "voice": "Brian",
+    "recorded": "2026-11-23",
+    "transition": "podcast-interview",
+    "stings": [
+      "podcast-interview-beat"
+    ],
+    "sidecar": "6ac31b0a9482622f2e1e67ebd9f1ef2b298e9d977d494a0d69c3726d7d11eb17"
   }
 }

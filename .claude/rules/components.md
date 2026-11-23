@@ -26,6 +26,8 @@ None of these produce an error, like the traps in `AGENTS.md`. The converter, an
 
 **An audio clip in a page is an `AudioClip`.** `<AudioClip src="clips/<collection>/<slug>/<name>.<hash>.opus" label="…">Caption.</AudioClip>`: a native `<audio controls>` with a label and a caption, no script. `src` is a path under `AUDIO_URL`, uploaded by hand with the same `az storage blob upload` flags `publish` uses, hash in the name. A clip from any other host plays in `astro dev` and is refused by `media-src` on the live site, in silence.
 
+**An interview line is a `Turn`.** `<Turn by="Tim">…</Turn>`, from `src/components/Turn.astro`: the speaker in small capitals in a column of their own, stacked above the line below 36rem. The body is ordinary MDX, one line or several paragraphs. `by` is a literal string, because the narration reads it to pick a voice. A new speaker needs a `speaker` line in the post's tuned file, and `check` fails until it has one. `narration/README.md` has the format. A turn by Opus is a quoted reply: its words are pasted from a real answer, never written for it. Its label is plain `Opus`, with the version as `title="Opus 5.5"`. That shows on hover only, so the interview names the version in words too.
+
 **The watermark arguments have to match the `Hero` props.** The credit is burnt into the pixels, so it's placed at conversion time against a crop the script can only be told about:
 
 | Script | `Hero` prop | Meaning |

@@ -77,6 +77,7 @@ if (command === 'respell') {
   const header = [
     `# Narration for src/content/${collection}/${slug}.mdx. A header line per segment, then its SSML on one line.`,
     `# "@ 012 p gap=1200" overrides the silence before a segment, in milliseconds. "sting=<name>" plays a registered effect before it.`,
+    `# "speaker Tim <voice> [lang=en-GB] [pitch=+1%] [rate=+25%]" voices a <Turn by="Tim">. No lang= means no tag. A turn by the reader needs none.`,
     `# node scripts/narration/narrate.mjs check ${target.id}`,
     `voice ${VOICE}`,
     `lang ${LANG}`,
@@ -84,7 +85,7 @@ if (command === 'respell') {
     `recorded ${recorded}`,
   ];
   mkdirSync(dirname(sidecar), { recursive: true });
-  writeFileSync(sidecar, [...header, ...source.map((s) => `\n@ ${s.id} ${s.kind}${s.clip ? ` clip=${s.clip}` : ''}\n${s.ssml}`), ''].join('\n'));
+  writeFileSync(sidecar, [...header, ...source.map((s) => `\n@ ${s.id} ${s.kind}${s.clip ? ` clip=${s.clip}` : ''}${s.speaker ? ` speaker=${s.speaker}` : ''}\n${s.ssml}`), ''].join('\n'));
   console.log(`${source.length} segments, ${source.reduce((n, s) => n + s.ssml.length, 0)} characters of SSML -> ${sidecar}`);
 } else {
   const tuned = check();
@@ -103,24 +104,29 @@ if (command === 'respell') {
     const cap = { pitch: Number(option('max-pitch')), rate: Number(option('max-rate')) };
     const soften = (ssml) => ssml.replace(/\b(pitch|rate)="([+-])(\d+(?:\.\d+)?)%"/g, (whole, attr, sign, value) => (value > cap[attr] ? `${attr}="${sign}${cap[attr]}%"` : whole));
     const segments = tuned.segments.slice(from - 1, to).map((s) => ({ ...s, ssml: soften(s.ssml) }));
-    await build({ voice, segments }, { lang, pitch, transition: option('transition') ?? tuned.transition, name, dir: join(work, 'auditions') });
+    await build({ voice, segments, speakers: tuned.speakers }, { lang, pitch, transition: option('transition') ?? tuned.transition, name, dir: join(work, 'auditions') });
   }
 }
 
 function readSidecar() {
   if (!existsSync(sidecar)) fail(`${sidecar} doesn't exist. Run init first.`);
   const segments = [];
-  const settings = { voice: VOICE, lang: LANG, pitch: PITCH };
+  const settings = { voice: VOICE, lang: LANG, pitch: PITCH, speakers: {} };
   for (const line of readFileSync(sidecar, 'utf8').split(/\r?\n/)) {
     if (!line.trim() || (!segments.length && line.startsWith('#'))) continue;
     const setting = segments.length ? null : line.match(/^(voice|lang|pitch|recorded|transition) (\S+)$/);
+    const speaker = segments.length ? null : line.match(/^speaker (\S+) (\S+)((?: \S+)*)$/);
     if (setting) settings[setting[1]] = setting[2];
-    else if (line.startsWith('@ ')) {
+    else if (speaker) {
+      const options = Object.fromEntries(speaker[3].trim().split(/\s+/).filter(Boolean).map((o) => o.split('=')));
+      settings.speakers[speaker[1]] = { voice: speaker[2], lang: options.lang ?? null, pitch: options.pitch, rate: options.rate, options };
+    } else if (line.startsWith('@ ')) {
       const [, id, kind, ...options] = line.split(/\s+/);
       const gap = options.find((o) => o.startsWith('gap='))?.slice(4);
       const clip = options.find((o) => o.startsWith('clip='))?.slice(5);
       const sting = options.find((o) => o.startsWith('sting='))?.slice(6);
-      segments.push({ id, kind, gap: gap === undefined ? undefined : Number(gap), ...(clip && { clip }), ...(sting && { sting }), ssml: '' });
+      const by = options.find((o) => o.startsWith('speaker='))?.slice(8);
+      segments.push({ id, kind, gap: gap === undefined ? undefined : Number(gap), ...(clip && { clip }), ...(sting && { sting }), ...(by && { speaker: by }), ssml: '' });
     } else segments.at(-1).ssml += (segments.at(-1).ssml ? ' ' : '') + line.trim();
   }
   return { ...settings, segments };
@@ -134,6 +140,14 @@ function check() {
   if (egg) problems.push(...validate(egg.ssml).map((f) => `@ ${egg.id} egg: ${f}`));
   const spoken = egg ? tuned.segments.slice(0, -1) : tuned.segments;
   if (spoken.length !== source.length) problems.push(`the post has ${source.length} segments, the tuned file has ${spoken.length}`);
+  for (const [name, s] of Object.entries(tuned.speakers)) {
+    const unknown = Object.keys(s.options).filter((o) => !['lang', 'pitch', 'rate'].includes(o));
+    if (!/^[a-z]{2}-[A-Z]{2}-\S+Neural$/.test(s.voice)) problems.push(`speaker ${name}: "${s.voice}" isn't a voice name`);
+    if (s.lang !== null && !/^[a-z]{2}-[A-Z]{2}$/.test(s.lang)) problems.push(`speaker ${name}: bad lang=${s.lang}`);
+    if (s.pitch !== undefined && !/^[+-]\d{1,2}(\.\d{1,2})?%$/.test(s.pitch)) problems.push(`speaker ${name}: bad pitch=${s.pitch}`);
+    if (s.rate !== undefined && !/^[+-]\d{1,2}(\.\d{1,2})?%$/.test(s.rate)) problems.push(`speaker ${name}: bad rate=${s.rate}`);
+    if (unknown.length) problems.push(`speaker ${name}: unknown ${unknown.join(', ')}`);
+  }
   for (const [i, seg] of spoken.entries()) {
     const from = source[i];
     if (!from) break;
@@ -141,6 +155,12 @@ function check() {
     if (seg.kind !== from.kind) problems.push(`${at}: the post has a ${from.kind} here`);
     if (seg.gap !== undefined && !(seg.gap >= 0 && seg.gap <= 3000)) problems.push(`${at}: gap is out of range`);
     if (seg.clip !== from.clip) problems.push(`${at}: the page plays ${from.clip ?? 'no clip'} here, the tuned file ${seg.clip ?? 'none'}`);
+    // A Turn's speaker is the post's to say. Any other segment may be handed to a speaker in
+    // the tuned file, so Tim can read his own cold open, but never the reader's own lines.
+    if (from.speaker && seg.speaker !== from.speaker) problems.push(`${at}: the post has ${from.speaker} here, the tuned file ${seg.speaker ?? 'none'}`);
+    else if (!from.speaker && seg.speaker && ['intro', 'outro', 'egg'].includes(seg.kind)) problems.push(`${at}: the reader's own lines can't go to another speaker`);
+    // Unvoiced, a guest's turn would go out in the reader's voice on a green build.
+    else if (seg.speaker && seg.speaker !== reader && !tuned.speakers[seg.speaker]) problems.push(`${at}: no "speaker ${seg.speaker} <voice>" line in the header`);
     // Checked against the registry, not the file: the site's check runs where the effects aren't.
     if (seg.sting && !registry()[seg.sting]) problems.push(`${at}: no effect called "${seg.sting}" in narration/effects.json`);
     const faults = validate(seg.ssml);
@@ -204,7 +224,7 @@ function effectAudio(name) {
   return level(trim(execFileSync('ffmpeg', ['-v', 'error', ...window, '-i', file, ...fade, '-f', 's16le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 2 ** 26 })), 0.35);
 }
 
-async function build({ voice, segments }, { lang, pitch, transition, name = slug, dir = work } = {}) {
+async function build({ voice, segments, speakers = {} }, { lang, pitch, transition, name = slug, dir = work } = {}) {
   const key = process.env.AZURE_SPEECH_KEY;
   if (!key) fail('AZURE_SPEECH_KEY is not set');
   const endpoint = `https://${process.env.AZURE_SPEECH_REGION ?? 'westeurope'}.tts.speech.microsoft.com/cognitiveservices/v1`;
@@ -222,7 +242,8 @@ async function build({ voice, segments }, { lang, pitch, transition, name = slug
   let samples = 0;
   let requests = 0;
   for (const [i, segment] of segments.entries()) {
-    const document = speak(segment.ssml, voice, { lang, pitch });
+    const guest = speakers[segment.speaker];
+    const document = guest ? speak(segment.ssml, guest.voice, { lang: guest.lang, pitch: guest.pitch, rate: guest.rate }) : speak(segment.ssml, voice, { lang, pitch });
     const file = join(cache, `${createHash('sha256').update(`${FORMAT}\n${document}`).digest('hex')}.wav`);
     if (!existsSync(file)) {
       writeFileSync(file, await synthesise(endpoint, key, document));
@@ -236,7 +257,8 @@ async function build({ voice, segments }, { lang, pitch, transition, name = slug
     else if (framed) timeline.push(`${clock((samples + lead[0].length / 2) / RATE)}  --- transition`);
     const speech = trim(pcm(readFileSync(file), file));
     samples += lead.reduce((n, part) => n + part.length, 0) / 2;
-    timeline.push(`${clock(samples / RATE)}  ${segment.id} ${segment.kind.padEnd(13)} ${textOf(segment.ssml).slice(0, 70)}`);
+    const label = segment.speaker ? `${segment.kind} ${segment.speaker}` : segment.kind;
+    timeline.push(`${clock(samples / RATE)}  ${segment.id} ${label.padEnd(13)} ${textOf(segment.ssml).slice(0, 70)}`);
     samples += speech.length / 2;
     parts.push(...lead, speech);
     if (segment.clip) {

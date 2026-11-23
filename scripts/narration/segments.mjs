@@ -56,12 +56,12 @@ export function segmentPost(path, { lexicon = {}, summary = false, site, name, r
     }
   }
 
-  function push(kind, ssml, { stop = false, clip } = {}) {
+  function push(kind, ssml, { stop = false, clip, speaker } = {}) {
     // A bracket pair can straddle an italic, and wrapping that would cross two tags.
     ssml = ssml.replace(/\(([^()]+)\)/g, (whole, inner) => (validate(inner).length ? whole : ASIDE[0] + inner + ASIDE[1]));
     ssml = ssml.replace(/\s+/g, ' ').trim();
     if (stop && /[\p{L}\p{N}](<\/[a-z]+>)*$/u.test(ssml)) ssml += '.';
-    if (words(ssml).length) segments.push({ id: String(segments.length + 1).padStart(3, '0'), kind, ssml, ...(clip && { clip }) });
+    if (words(ssml).length) segments.push({ id: String(segments.length + 1).padStart(3, '0'), kind, ssml, ...(clip && { clip }), ...(speaker && { speaker }) });
   }
 
   function block(node, kind = 'p') {
@@ -109,6 +109,18 @@ export function segmentPost(path, { lexicon = {}, summary = false, site, name, r
           // In the page's order: the label above the player, the caption below it.
           push('clip', `${prose(lexicon.clip ?? '')} ${said}`, { clip: src });
           push('clip-caption', kids(node));
+          break;
+        }
+        // Left to the fallback, a turn is read in the narrator's voice, and an interview becomes
+        // Brian talking to himself. The speaker is a single token so it fits a header line:
+        // "Ms Claudie Mittens" is Ms-Claudie-Mittens in the tuned file.
+        if (node.name === 'Turn') {
+          const by = node.attributes.find((a) => a.name === 'by')?.value;
+          if (typeof by !== 'string' || !by.trim()) throw new Error(`${path}: a Turn without a literal by can't be narrated`);
+          const speaker = by.trim().replace(/\s+/g, '-');
+          const paragraphs = node.children.filter((c) => c.type === 'paragraph');
+          if (paragraphs.length) paragraphs.forEach((p) => push('turn', kids(p), { speaker }));
+          else push('turn', kids(node), { speaker });
           break;
         }
         // Left to the fallback, a pipeline is its step bodies run together: no names, no
