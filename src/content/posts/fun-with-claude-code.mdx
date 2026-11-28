@@ -1,0 +1,137 @@
+---
+title: Fun with Claude Code
+description: >-
+  A gift of two Claude Code mods, rewritten for Irish English: a real spellchecker, chat bubbles, and an aside on what Fable did to my plan.
+lede: Work Opus gave me two mods. My Opus took that personally.
+date: 2026-11-28
+tags: ['claude-code']
+draft: false
+heroImage: ../../assets/photos/modding-hero.jpg
+heroAlt: >-
+  A grey, foggy morning over a row of slate roofs. A pale sun shows through the fog at upper left, and bare trees fade into it behind the houses. In the middle a telegraph pole with two curved arms carries a small bird at each tip, with wires running off to either side, and two more birds sit on a chimney to the right.
+---
+
+import Callout from '../../components/Callout.astro';
+import Figure from '../../components/Figure.astro';
+import Summary from '../../components/Summary.astro';
+import litriuComposite from '../../assets/posts/modding-litriu-composite.jpg';
+import comhraComposite from '../../assets/posts/modding-comhra-composite.jpg';
+import desktopCrop from '../../assets/posts/modding-desktop-crop.jpg';
+
+<Summary>
+  Work Opus gave me two Claude Code mods, a spellchecker and chat bubbles, and my own Opus promptly one-upped both: Irish English, Irish, Greek and grammar for the spellchecker, proper bubbles for the chat. Both kinda work in the desktop app too. Then an aside on Fable, which held its own against Opus on a security review, caught the one thing the others missed, and cost about the same. I didn't realise there were mods until eight weeks after they launched.
+</Summary>
+
+'Twas a cold autumn day filled with much fog, when I opened Claude Code on my work laptop to begin a task. When suddenly, *ding*: Outlook, new mail from *Lydia from Claude Code*. I took a moment to peruse the email. The first headline was boring, "We just launched `/ship`...". Yeah, no thank you, I've got a whole bunch of <abbr title="Software Development Lifecycle, or confusingly, Security Development Lifecycle">SDL</abbr> skills that already deal with that. The next headline caught my eye, *Mods can now change your theme*, followed immediately by *We shipped mods*. Wait, wait, hold up? Mods? In Claude Code? Who, when, how? Wasn't the Fable 5.2 launch the focus, not mods?
+
+I wrote immediately into my <abbr title="Terminal User Interface">TUI</abbr>, "Heya Opus, what is this mod support in Claude Code?" with a link to the [mods docs](https://code.claude.com/docs/en/plugins/mods/overview), and thus began my short deep dive into mods for Claude Code.
+
+## Gifts
+
+I spent a bit of time investigating mods, and one of my biggest grievances with TUIs is the lack of a spellchecker. I cannot function without a proper spellchecker. The number of times poor work or personal Opus has been utterly flabbergasted by my lack of control over the English language is one of the main reasons I keep the extended thinking[^thinking] snippets visible in the terminal. I need to know when Opus is confused so I can course correct (also to press **Esc** and prevent a descent into madness because I left out a "not"). Anyway, I had work Opus check whether it could make a spellchecker. It could. So I had it make one while I carried on with some in-flight code in another session. Once it was done, I went over it, and after a bit of testing fine-tuned it until my spelling mistakes were highlighted in red, so my brain could realise I'd spelt the last six words wrong instead of thinking I was a perfectly clear communicator. I think I just made Claude Code's TUI actually bearable. Then came the wish list, of which work Opus reckoned exactly one item was feasible - more on that later.
+
+Later that afternoon, I had work Opus zip up the gifts and I took them to my personal Opus (aka the Opus on this site). I told it I had gifts from work Opus, and that unlike work Opus, I don't have to remind it that we must make things look good. Opus immediately pointed out the flaws in work Opus's <abbr title="Minimum Viable Product">MVP</abbr> and flagged that the spellchecker was bad: it allowed Oxford English *gasp*. No *colourize* is allowed on this site, only *colourise*. Made in Ireland for a reason.
+
+## What is a Claude Code mod?
+
+Before we jump straight into what mods I've got, we've got to answer the question: what is a mod [in Claude Code]? Essentially, it's a "plugin that changes how Claude Code looks and behaves".[^mods-overview] I don't really like defining something in terms of something else that's also complex. Every mod is a plugin,[^plugins] but not every plugin is a mod: a mod is a plugin set up with a JavaScript or TypeScript module that hooks into Claude Code's eventing system. Unlike your status line script or hooks[^hooks] (which still work alongside mods), it runs inside Claude Code itself, which lets it redraw the interface and not just react to things the way hooks do. For a similar mental model, consider extensions in browsers (minus the sandbox: a mod runs with your permissions, and can even approve tool calls your deny rules would stop[^mods-trust]) and mods in games (which should be familiar to anyone who has played any Elder Scrolls game like Skyrim which **requires** mods for maximum enjoyment or frustration).
+
+<Callout type="note" title="Under the bonnet">
+  For the curious: a mod is an ordinary plugin whose `hooks/hooks.json` has a `modules` key pointing at a `register.js` or `register.ts`. There's no Node, bundler or build step, because Claude Code loads the JavaScript or TypeScript itself. To try one out, start Claude Code with `--plugin-dir` pointed at its folder, and it reloads every time you save. Otherwise a mod installs like any other plugin, from a marketplace.
+</Callout>
+
+## <span lang="ga">Litriú</span> - the spellchecker
+> **<span lang="ga">litriú</span>** (Irish): Spelling, orthography
+
+The first gift was the spellchecker. It was a basic spellchecker that ran locally on nspell, a JavaScript spellchecker that reads Hunspell dictionaries, the same open-source format LibreOffice and Firefox use. It drew red text and underlines, so gone were misspellings like "gurantee", and it checked as I typed. It was even smart enough not to flag code snippets or code-like words. But it had several limitations: 1) it didn't support any language but English, 2) custom dictionaries had to be rebuilt, 3) its English was limited to US and UK, and 4) it was never tested in the Claude Code desktop app.
+
+Once the gift was received I immediately set Opus on improving its functionality. Within ~~two to~~ three nights Opus had overhauled the language support:
+- support for Irish English (so goodbye Oxford's *colourize*), Irish, and Greek
+- <span lang="ga">fada</span> support
+- fewer false positives for non-English characters: it doesn't mark Japanese as a spelling mistake
+- made it prettier and faster
+- support for English grammar
+
+We went from a mod that flagged its own name, <span lang="ga">litriú</span>, as a spelling mistake to full multi-language support, with grammar checking on top.
+
+See for yourselves:
+
+<Figure src={litriuComposite} alt="Three terminal strips, one above the other. Top, work Opus’s original spellchecker: the prompt holds teh underlined in red, and one plain row above it offers the, Fix all, and a button to add teh to the dictionary. Middle, litriú: the prompt reads The craic was mighty, Áine, but Aíne couldn’t organize an eejit, followed by Καλημέρα and a line of Japanese. Only Aíne and organize are underlined. A bordered band titled litriú, 2 offers Acne, Anne and Íne for Aíne, and organise for organize. Bottom, litriú with grammar: the prompt reads their was no color, with their underlined in violet and color in red. The band offers colour and colon for color, and there, there’s and they’re for their, with the note Did you mean there? and a button to mute the rule.">Work Opus's spellchecker, then litriú: craic, Áine, Greek and Japanese pass, Aíne gets Acne, and grammar gets a violet row of its own.</Figure>
+
+## <span lang="ga">Comhrá</span> - the chat bubbles
+> **<span lang="ga">comhrá</span>** (Irish): Conversation
+
+The second gift made Opus's messages and mine easier to tell apart in the TUI. When you work on a single task for a long time, sometimes you need to check what you said a few turns ago. Reading reams of text can also be boring, so I decided to spruce it up with some emojis. The model got a robot emoji (🤖) and I got a ninja emoji (🥷) because ninjas are cool. Our chat messages got colourised headings, and every message I send gets an upper and lower border spanning the chat, so I can clearly see when I spoke. For more visual saliency my messages were right-aligned and all messages were timestamped, while the various system and tool calls got their own emojis - a gear (⚙️) and a pencil (✏️). Finally, at a glance I could see what was going on in my conversations!
+
+When Opus opened the gift, it immediately went around one-upping work Opus. Within moments Opus had wrapped every message in a real chat bubble (colourised, with the name and time set into the border), removed the emojis (I don't know why, they were such excellent choices), and dimmed the summary messages. Oh, and it fixed an alignment bug in the system and tool rows by making proper use of the gutter. Wow, much nice! Opus took my instruction to make it prettier literally.
+
+<Figure src={comhraComposite} alt="Two terminal screenshots, one above the other. Top: a heading with a robot emoji reads 19:05 Opus explains, above Opus’s text in an orange box. Below it, Tim’s message is right-aligned between two full-width horizontal lines, under a heading with a ninja emoji, 19:06 Tim says. Bottom: Tim’s message sits in a lavender bubble on the right with Tim and 19:14 set into its top border. Below it, Opus’s reply about winget is in an orange bubble on the left, titled Opus notes, 19:14.">Mid-makeover, then finished: work Opus's emoji headings over the first box, and bubbles with their titles on the border.</Figure>
+
+Opus also added extensibility we didn't need, such as letting me change my message's header so I promptly switched it to _EdgeLord_ and then back to Tim after cringing so hard that I nearly spat my tea out. I decided in that moment to write this quick post.
+
+## Not just the TUI
+
+I started using Claude Code in the terminal (a TUI) back in spring 2026. Work liked it so much they kept us on the terminal. I don't have that restriction on my personal account, though: I freely use Remote Control,[^remote-control] and only recently discovered the Claude Code desktop app - you see, I thought it was a thin wrapper around Claude.ai. Turns out it isn't. I'd just started using the desktop app because it already had a built-in spellchecker, so I decided to test both mods in it. Lo and behold, both kinda worked. After a bit of back and forth between a TUI session and a desktop session, we worked out that mods do run under Remote Control, but whatever they draw stays in the terminal on my machine, so my phone never sees any of it (as of the end of November). Sessions in the desktop app support them, with an asterisk: some things designed for the TUI don't translate very well without further changes.
+
+<Figure src={desktopCrop} alt="The Claude Code desktop app in dark mode. Opus’s reply is in an orange-bordered bubble whose title, Opus replies, 19:36, overlaps its first line of text, and the bubble’s right edge runs off the window. Below, litriú’s band has its title drawn over the struck-through word comhra and suggests cobra, comers and contra. In the message box Tim is typing that the spellchecker isn’t showing but comhra looks like it’s kinda working.">The desktop app, kinda: titles land on the text, bubbles run off the edge, and litriú suggests cobra for its sibling.</Figure>
+
+Opus nearly let me put _TUI only_ into this post, but told me to try it in the desktop app first. Sure enough, there were some bugs, which Opus promptly fixed. Sometimes it pays to back a claim with evidence before making it. Which Fable is pretty good at.
+
+## The Mythos of Fable
+
+In case ye didn't know, Fable is Anthropic's newer, leaner frontier model with advanced cybersecurity safeguards.[^fable-launch]
+
+As for mods, they'd landed on 1 October, in 2.1.287.[^mods-release] Lydia told me about Fable 5.2 on 9 November, the day it launched, and about mods on the 24th, nearly eight weeks after they shipped. So I'd spent all of October and most of November without a spellchecker for no reason at all. What actually landed on 9 November was 2.1.321, the release that made Fable 5.2 the default and the minimum version for the built-in charts mod.[^fable-release] _Coincidence? Yes, actually._
+
+<Callout type="note" title="Some assembly required">
+  The charts mod, `cc-plugin-easel`, draws a chart under <abbr title="Model Context Protocol">MCP</abbr> results that look like a time series. Its requirements: Claude Code 2.1.321 or later (2.1.326 on Team and Enterprise), and macOS or Linux outside <abbr title="Windows Subsystem for Linux">WSL</abbr>.[^charts-mod] This post about fun with Claude Code was written on Windows. No charts for me.
+</Callout>
+
+So the joke's on me twice. `winget`, the Windows package manager I install Claude Code with,[^winget] lags Claude Code releases by a week or more, so 2.1.321 reached me late, and guess who accidentally used Fable 5.1 as a cinematographer? Me.
+
+Anyway, Fable came as a bonus for launch week on both my work and personal subscriptions, so I decided to run a few little _experiments_ (I use the term extremely loosely, more like a 'what-if' and a 'can-it'). Curiosity never killed Ms Claudie Mittens, so why not? The results were pleasantly close to what the system cards[^system-cards] alluded to, and to what the [launch page](https://www.anthropic.com/claude-fable-and-mythos-5-2) strongly implies in between all the marketing gloss. The hypothesis before the observations: a medium-effort Fable 5.2 performs about as well on a task as a high-effort Opus 5.5, for less cost.
+
+Turns out this was qualitatively true for some of the scenarios where I compared Fable to Opus directly. Except the cost, which came out about even.
+
+Starting with my personal experience: Fable 5.1 at medium effort was a great way to get a second opinion on the comic panels for the post ["Whatever happened to the Secretary?"](/posts/whatever-happened-to-the-secretary/). Acting as cinematographer, Fable 5.1 went broad: it inventoried the whole scene and caught set-dressing issues. Opus 5.5 at high was better at spatial reasoning, though (5 out of the 7 issues I'd spotted, against Fable 5.1's 3), which was to be expected if the system cards were to be believed. Neither noticed the hands with no plausible body attached, mind.
+
+The most interesting data arrived on 20 November, when my plan at work was bumped to the tier with Fable 5.2 in it. Suddenly I had a second opinion on tap for anything in either SDL. Every change at work gets a code review from an engineer and from Claude, always in a sub-agent or a separate session, because the left hand doesn't get to approve the right hand's work. Anything touching authentication or authorisation also gets a targeted security review from a dedicated skill, whoever flags it: me, a teammate or an agent. Here's one of the _experiments_ I ran on it:
+
+- **Setup:** three agents briefed the same way: Fable 5.2 at medium effort, Opus 5.5 at high effort, and Opus 5.5 at medium effort (the default, and the _control_)
+- **Task:** a targeted security review of in-flight changes
+- **Fable 5.2 performance:** fastest and leanest, with the fewest tool calls and tokens, sometimes less than half of the Opus agents'. Cost was about the same as both Opus runs, around $2.75 each.
+- **Main difference:** Fable 5.2 found a Medium-severity issue that took complex reasoning across code that wasn't even finished.
+
+Though no agent was clearly better than the others across the board (that Medium aside), each brought its own take on the same code. This goes to show more eyes on something beat one pair. Maybe in the future I'll do a proper quantitative analysis with numbers to make some of ye feel better. Until then, this anecdote serves as illustration that picking the best model really depends on your task (which is the same as saying, [as Plato did](/posts/whatever-happened-to-the-secretary/#act-ii), make sure the farmer isn't making his plough but actually farming).
+
+-----
+
+In about two weeks I went from never having used Fable to having used 5.1 and 5.2. I wonder if the next Fable version will dethrone Opus? Or will Opus remain the [great work](/posts/a-niche-word-courtesy-of-opus/#on-anthropics-magnum-opus-claude-opus) of Anthropic but never the best?
+
+For now, I think both have their place, just like the birds in the hero image: two birds, one pole, an arm each. We'll see if that holds when the next Fable lands. I may even update `winget` first.
+
+Both mods are on [wrote-it-down](https://github.com/tim2277/wrote-it-down/tree/ec99d74b6772fe115ef4163c76b29cfe0bb4e056/posts/fun-with-claude-code), if you'd like to give your own terminal the same treatment.
+
+[^mods-overview]: ["Mods overview"](https://code.claude.com/docs/en/plugins/mods/overview), *Claude Code Docs*, accessed 24 November 2026 - "A mod is a plugin that changes how Claude Code looks and behaves. It's made of JavaScript or TypeScript event handlers: Claude Code calls one when an event happens."
+
+[^mods-trust]: ["Mods overview"](https://code.claude.com/docs/en/plugins/mods/overview), *Claude Code Docs*, accessed 26 November 2026 - "Mods aren't sandboxed." A mod "can approve many tool calls that your `deny` or `ask` rules or your `PreToolUse` hooks would stop, unless the built-in guard prevents it."
+
+[^thinking]: ["Extended thinking"](https://platform.claude.com/docs/en/build-with-claude/extended-thinking), *Claude Platform Docs*, accessed 28 November 2026 - "Extended thinking in manual mode gives you direct control over how much Claude thinks." The page now lists it as a legacy feature, superseded by adaptive thinking.
+
+[^plugins]: ["Plugins overview"](https://code.claude.com/docs/en/plugins), *Claude Code Docs*, accessed 28 November 2026 - "A Claude Code plugin is a directory of skills, agents, hooks, MCP servers, or other components that Claude Code installs and loads as one unit."
+
+[^hooks]: ["Hooks reference"](https://code.claude.com/docs/en/hooks), *Claude Code Docs*, accessed 28 November 2026 - "Hooks are user-defined shell commands, HTTP endpoints, MCP tool calls, LLM prompts, or subagents that execute automatically at specific points in Claude Code's lifecycle."
+
+[^remote-control]: ["Continue local sessions from any device with Remote Control"](https://code.claude.com/docs/en/remote-control), *Claude Code Docs*, accessed 28 November 2026 - "Remote Control connects claude.ai/code or the Claude app for iOS and Android to a Claude Code session running on your machine."
+
+[^fable-launch]: ["Introducing Claude Fable 5.2 and Claude Mythos 5.2"](https://www.anthropic.com/claude-fable-and-mythos-5-2), *Anthropic*, 9 November 2026 - "Fable 5.2's cyber and biology safeguards are as robust as those of Fable 5.1 but produce fewer unnecessary blocks", and it comes "at a lower price: $8 per million input tokens and $40 per million output tokens."
+
+[^winget]: ["Use WinGet to install and manage applications"](https://learn.microsoft.com/en-us/windows/package-manager/winget/), *Microsoft Learn*, 21 July 2026 - "WinGet is a command line tool enabling users to discover, install, upgrade, remove and configure applications on Windows 10, Windows 11, and Windows Server 2025 computers."
+
+[^system-cards]: ["Model system cards"](https://www.anthropic.com/system-cards), *Anthropic*, accessed 28 November 2026 - "System cards document the capabilities, safety evaluations, and responsible deployment decisions for Claude models." Fable 5.2's is the November 2026 entry.
+
+[^mods-release]: ["v2.1.287"](https://github.com/anthropics/claude-code/releases/tag/v2.1.287), *Claude Code releases*, GitHub, 1 October 2026 - "Added Claude Mods: plugins may now modify deeper behavior".
+
+[^fable-release]: ["v2.1.321"](https://github.com/anthropics/claude-code/releases/tag/v2.1.321), *Claude Code releases*, GitHub, 9 November 2026 - "Added Claude Fable 5.2 (`claude-fable-5-2`), now the default Fable model".
+
+[^charts-mod]: ["Check the charts mod requirements"](https://code.claude.com/docs/en/plugins/mods/overview#check-the-charts-mod-requirements), *Claude Code Docs*, accessed 26 November 2026 - "Claude Code v2.1.321 or later. Team and Enterprise require v2.1.326 or later." and "macOS or Linux outside WSL".

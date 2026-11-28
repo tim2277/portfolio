@@ -1,0 +1,164 @@
+# Narration for src/content/posts/fun-with-claude-code.mdx. A header line per segment, then its SSML on one line.
+# "@ 012 p gap=1200" overrides the silence before a segment, in milliseconds. "sting=<name>" plays a registered effect before it.
+# "speaker Tim <voice> [lang=en-GB] [pitch=+1%] [rate=+25%]" voices a <Turn by="Tim">. No lang= means no tag. A turn by the reader needs none.
+# node scripts/narration/narrate.mjs check posts/fun-with-claude-code
+voice en-US-BrianMultilingualNeural
+lang en-IE
+pitch -1.5%
+recorded 2026-11-28
+
+@ 001 intro
+Welcome to Tim writes about dev.<break time="400ms"/> I'm Brian, an AI voice,<break time="150ms"/> and Tim has asked me to read you the post,<break time="200ms"/> Fun with Claude Code.<break time="500ms"/> I skip the code and the footnotes, so for those,<break time="150ms"/> check the post, or the public <phoneme alphabet="ipa" ph="ɡɪt">Git</phoneme> repository.
+
+@ 002 p
+'Twas a cold autumn day filled with much fog, when I opened Claude Code on my work laptop to begin a task. When suddenly, <prosody rate="-4%" pitch="+0.75%">ding</prosody>: Outlook, new mail from <prosody rate="-4%" pitch="+0.75%">Lydia from Claude Code</prosody>. I took a moment to peruse the email. The first headline was boring, "We just launched <sub alias="slash ship">/ship</sub>...". Yeah, no thank you, I've got a whole bunch of <sub alias="Software, or confusingly, Security Development Lifecycle, SDL,">SDL</sub> skills that already deal with that. The next headline caught my eye, <prosody rate="-4%" pitch="+0.75%">Mods can now change your theme</prosody>, followed immediately by <prosody rate="-4%" pitch="+0.75%">We shipped mods</prosody>. Wait, wait, hold up? Mods? In Claude Code? Who, when, how? Wasn't the Fable 5.2 launch the focus, not mods?
+
+@ 003 p
+I wrote immediately into my <sub alias="Terminal User Interface, TUI,">TUI</sub>, "Heya Opus, what is this mod support in Claude Code?" with a link to the mods docs, and thus began my short deep dive into mods for Claude Code.
+
+@ 004 h
+Gifts.
+
+@ 005 p
+I spent a bit of time investigating mods, and one of my biggest grievances with TUIs is the lack of a spellchecker. I cannot function without a proper spellchecker. The number of times poor work or personal Opus has been utterly flabbergasted by my lack of control over the English language is one of the main reasons I keep the extended thinking snippets visible in the terminal. I need to know when Opus is confused so I can course correct <prosody pitch="-0.75%" rate="+4%">also to press <sub alias="Escape">Esc</sub> and prevent a descent into madness because I left out a "not"</prosody>. Anyway, I had work Opus check whether it could make a spellchecker. It could. So I had it make one while I carried on with some in-flight code in another session. Once it was done, I went over it, and after a bit of testing fine-tuned it until my spelling mistakes were highlighted in red, so my brain could realise I'd spelt the last six words wrong instead of thinking I was a perfectly clear communicator. I think I just made Claude Code's TUI actually bearable. Then came the wish list, of which work Opus reckoned exactly one item was feasible<break time="300ms"/> more on that later.
+
+@ 006 p
+Later that afternoon, I had work Opus zip up the gifts and I took them to my personal Opus <prosody pitch="-0.75%" rate="+4%"><sub alias="A K A">aka</sub> the Opus on this site</prosody>. I told it I had gifts from work Opus, and that unlike work Opus, I don't have to remind it that we must make things look good. Opus immediately pointed out the flaws in work Opus's <sub alias="Minimum Viable Product, MVP,">MVP</sub> and flagged that the spellchecker was bad: it allowed Oxford English <prosody rate="-4%" pitch="+0.75%">gasp</prosody>. No <prosody rate="-4%" pitch="+0.75%">colourize</prosody> is allowed on this site, only <prosody rate="-4%" pitch="+0.75%">colourise</prosody>. Made in Ireland for a reason.
+
+@ 007 h
+What is a Claude Code mod?
+
+@ 008 p
+Before we jump straight into what mods I've got, we've got to answer the question: what is a mod <prosody pitch="-0.75%" rate="+4%">in Claude Code</prosody>? Essentially, it's a "<phoneme alphabet="ipa" ph="ˈplʌɡɪn">plugin</phoneme> that changes how Claude Code looks and behaves". I don't really like defining something in terms of something else that's also complex. Every mod is a <phoneme alphabet="ipa" ph="ˈplʌɡɪn">plugin</phoneme>, but not every <phoneme alphabet="ipa" ph="ˈplʌɡɪn">plugin</phoneme> is a mod: a mod is a <phoneme alphabet="ipa" ph="ˈplʌɡɪn">plugin</phoneme> set up with a JavaScript or TypeScript module that hooks into Claude Code's eventing system. Unlike your status line script or hooks <prosody pitch="-0.75%" rate="+4%">which still work alongside mods</prosody>, it runs inside Claude Code itself, which lets it redraw the interface and not just react to things the way hooks do. For a similar mental model, consider extensions in browsers <prosody pitch="-0.75%" rate="+4%">minus the sandbox: a mod runs with your permissions, and can even approve tool calls your deny rules would stop</prosody> and mods in games <prosody pitch="-0.75%" rate="+4%">which should be familiar to anyone who has played any Elder Scrolls game like Skyrim which requires mods for maximum enjoyment or frustration</prosody>.
+
+@ 009 callout-title
+Under the bonnet.
+
+@ 010 callout
+For the curious: a mod is an ordinary <phoneme alphabet="ipa" ph="ˈplʌɡɪn">plugin</phoneme> whose <sub alias="hooks slash hooks dot JSON">hooks/hooks.json</sub> has a modules key pointing at a <sub alias="register dot J S">register.js</sub> or <sub alias="register dot T S">register.ts</sub>. There's no Node, bundler or build step, because Claude Code loads the JavaScript or TypeScript itself. To try one out, start Claude Code with <sub alias="dash dash plug in dir">--plugin-dir</sub> pointed at its folder, and it reloads every time you save. Otherwise a mod installs like any other <phoneme alphabet="ipa" ph="ˈplʌɡɪn">plugin</phoneme>, from a marketplace.
+
+@ 011 h
+<lang xml:lang="ga-IE">Litriú</lang><break time="300ms"/> the spellchecker.
+
+@ 012 quote
+<lang xml:lang="ga-IE">litriú</lang> <prosody pitch="-0.75%" rate="+4%">Irish</prosody>: Spelling, orthography
+
+@ 013 p
+The first gift was the spellchecker. It was a basic spellchecker that ran locally on <sub alias="N spell">nspell</sub>, a JavaScript spellchecker that reads Hunspell dictionaries, the same open-source format LibreOffice and Firefox use. It drew red text and underlines, so gone were misspellings like "gurantee", and it checked as I typed. It was even smart enough not to flag code snippets or code-like words. But it had several limitations:<break time="250ms"/> <sub alias="one,">1)</sub> it didn't support any language but English, <sub alias="two,">2)</sub> custom dictionaries had to be rebuilt, <sub alias="three,">3)</sub> its English was limited to <sub alias="U S">US</sub> and <sub alias="U K">UK</sub>, and <sub alias="four,">4)</sub> it was never tested in the Claude Code desktop app.
+
+@ 014 p
+Once the gift was received I immediately set Opus on improving its functionality. Within<break time="300ms"/> <prosody volume="-20%">two to</prosody><break time="500ms"/> three nights Opus had overhauled the language support:
+
+@ 015 li
+support for Irish English <prosody pitch="-0.75%" rate="+4%">so goodbye Oxford's <prosody rate="-4%" pitch="+0.75%">colourize</prosody></prosody>, Irish, and Greek.
+
+@ 016 li
+<lang xml:lang="ga-IE">fada</lang> support.
+
+@ 017 li
+fewer false positives for non-English characters: it doesn't mark Japanese as a spelling mistake.
+
+@ 018 li
+made it prettier and faster.
+
+@ 019 li
+support for English grammar.
+
+@ 020 p
+We went from a mod that flagged its own name,<break time="200ms"/> <lang xml:lang="ga-IE">litriú</lang>,<break time="200ms"/> as a spelling mistake to full multi-language support, with grammar checking on top.
+
+@ 021 p
+See for yourselves:
+
+@ 022 caption
+Picture caption. Work Opus's spellchecker, then <lang xml:lang="ga-IE">litriú</lang>: craic, <lang xml:lang="ga-IE">Áine</lang>, Greek and Japanese pass, <lang xml:lang="ga-IE">Aíne</lang> gets<break time="200ms"/> Acne, and grammar gets a violet row of its own.
+
+@ 023 h
+<lang xml:lang="ga-IE">Comhrá</lang><break time="300ms"/> the chat bubbles.
+
+@ 024 quote
+<lang xml:lang="ga-IE">comhrá</lang> <prosody pitch="-0.75%" rate="+4%">Irish</prosody>: Conversation
+
+@ 025 p
+The second gift made Opus's messages and mine easier to tell apart in the TUI. When you work on a single task for a long time, sometimes you need to check what you said a few turns ago. Reading reams of text can also be boring, so I decided to spruce it up with some emojis. The model got a robot emoji and I got a ninja emoji because ninjas are cool. Our chat messages got colourised headings, and every message I send gets an upper and lower border spanning the chat, so I can clearly see when I spoke. For more visual saliency my messages were right-aligned and all messages were timestamped, while the various system and tool calls got their own emojis<break time="300ms"/> a gear and a pencil. Finally, at a glance I could see what was going on in my conversations!
+
+@ 026 p
+When Opus opened the gift, it immediately went around one-upping work Opus. Within moments Opus had wrapped every message in a real chat bubble <prosody pitch="-0.75%" rate="+4%">colourised, with the name and time set into the border</prosody>, removed the emojis <prosody pitch="-0.75%" rate="+4%">I don't know why, they were such excellent choices</prosody>, and dimmed the summary messages. Oh, and it fixed an alignment bug in the system and tool rows by making proper use of the gutter. Wow, much nice! Opus took my instruction to make it prettier literally.
+
+@ 027 caption
+Picture caption. Mid-makeover, then finished: work Opus's emoji headings over the first box, and bubbles with their titles on the border.
+
+@ 028 p
+Opus also added extensibility we didn't need, such as letting me change my message's header so I promptly switched it to <prosody rate="-4%" pitch="+0.75%">EdgeLord</prosody> and then back to Tim after cringing so hard that I nearly spat my tea out. I decided in that moment to write this quick post.
+
+@ 029 h
+Not just the TUI.
+
+@ 030 p
+I started using Claude Code in the terminal <prosody pitch="-0.75%" rate="+4%">a TUI</prosody> back in spring 2026. Work liked it so much they kept us on the terminal. I don't have that restriction on my personal account, though: I freely use Remote Control, and only recently discovered the Claude Code desktop app<break time="300ms"/> you see, I thought it was a thin wrapper around <sub alias="Claude dot A I">Claude.ai</sub>. Turns out it isn't. I'd just started using the desktop app because it already had a built-in spellchecker, so I decided to test both mods in it. Lo and behold, both kinda worked. After a bit of back and forth between a TUI session and a desktop session, we worked out that mods do run under Remote Control, but whatever they draw stays in the terminal on my machine, so my phone never sees any of it <prosody pitch="-0.75%" rate="+4%">as of the end of November</prosody>. Sessions in the desktop app support them, with an asterisk: some things designed for the TUI don't translate very well without further changes.
+
+@ 031 caption
+Picture caption. The desktop app, kinda: titles land on the text, bubbles run off the edge, and <lang xml:lang="ga-IE">litriú</lang> suggests<break time="200ms"/> cobra for its sibling.
+
+@ 032 p
+Opus nearly let me put <prosody rate="-4%" pitch="+0.75%">TUI only</prosody> into this post, but told me to try it in the desktop app first. Sure enough, there were some bugs, which Opus promptly fixed. Sometimes it pays to back a claim with evidence before making it. Which Fable is pretty good at.
+
+@ 033 h
+The <phoneme alphabet="ipa" ph="ˈmiθos">Mythos</phoneme> of Fable.
+
+@ 034 p
+In case ye didn't know, Fable is Anthropic's newer, leaner frontier model with advanced cybersecurity safeguards.
+
+@ 035 p
+As for mods, they'd landed on 1 October, in <sub alias="two point one point two eight seven">2.1.287</sub>. Lydia told me about Fable 5.2 on 9 November, the day it launched, and about mods on the 24th, nearly eight weeks after they shipped. So I'd spent all of October and most of November without a spellchecker for no reason at all. What actually landed on 9 November was <sub alias="two point one point three two one">2.1.321</sub>, the release that made Fable 5.2 the default and the minimum version for the built-in charts mod. <prosody rate="-4%" pitch="+0.75%">Coincidence? Yes, actually.</prosody>
+
+@ 036 callout-title
+Some assembly required.
+
+@ 037 callout
+The charts mod, <sub alias="C C plug in easel">cc-plugin-easel</sub>, draws a chart under <sub alias="Model Context Protocol, MCP,">MCP</sub> results that look like a time series. Its requirements: Claude Code <sub alias="two point one point three two one">2.1.321</sub> or later <prosody pitch="-0.75%" rate="+4%"><sub alias="two point one point three two six">2.1.326</sub> on Team and Enterprise</prosody>, and <sub alias="mac O S">macOS</sub> or <phoneme alphabet="ipa" ph="ˈlɪnʊks">Linux</phoneme> outside <sub alias="Windows Subsystem for Linux, WSL,">WSL</sub>. This post about fun with Claude Code was written on Windows. No charts for me.
+
+@ 038 p
+So the joke's on me twice. <sub alias="win get">winget</sub>, the Windows package manager I install Claude Code with, lags Claude Code releases by a week or more, so <sub alias="two point one point three two one">2.1.321</sub> reached me late, and guess who accidentally used Fable 5.1 as a cinematographer?<break time="400ms"/> Me.
+
+@ 039 p
+Anyway, Fable came as a bonus for launch week on both my work and personal subscriptions, so I decided to run a few little <prosody rate="-4%" pitch="+0.75%">experiments</prosody> <prosody pitch="-0.75%" rate="+4%">I use the term extremely loosely, more like a 'what-if' and a 'can-it'</prosody>. Curiosity never killed Ms Claudie Mittens, so why not? The results were pleasantly close to what the system cards alluded to, and to what the launch page strongly implies in between all the marketing gloss. The hypothesis before the observations: a medium-effort Fable 5.2 performs about as well on a task as a high-effort Opus 5.5, for less cost.
+
+@ 040 p
+Turns out this was qualitatively true for some of the scenarios where I compared Fable to Opus directly. Except the cost, which came out about even.
+
+@ 041 p
+Starting with my personal experience: Fable 5.1 at medium effort was a great way to get a second opinion on the comic panels for the post "Whatever happened to the Secretary?". Acting as cinematographer, Fable 5.1 went broad: it inventoried the whole scene and caught set-dressing issues. Opus 5.5 at high was better at spatial reasoning, though <prosody pitch="-0.75%" rate="+4%">5 out of the 7 issues I'd spotted, against Fable 5.1's 3</prosody>, which was to be expected if the system cards were to be believed. Neither noticed the hands with no plausible body attached, mind.
+
+@ 042 p
+The most interesting data arrived on 20 November, when my plan at work was bumped to the tier with Fable 5.2 in it. Suddenly I had a second opinion on tap for anything in either <sub alias="S D L">SDL</sub>. Every change at work gets a code review from an engineer and from Claude, always in a sub-agent or a separate session, because the left hand doesn't get to approve the right hand's work. Anything touching authentication or authorisation also gets a targeted security review from a dedicated skill, whoever flags it: me, a teammate or an agent. Here's one of the <prosody rate="-4%" pitch="+0.75%">experiments</prosody> I ran on it:
+
+@ 043 li
+Setup: three agents briefed the same way: Fable 5.2 at medium effort, Opus 5.5 at high effort, and Opus 5.5 at medium effort <prosody pitch="-0.75%" rate="+4%">the default, and the <prosody rate="-4%" pitch="+0.75%">control</prosody></prosody>.
+
+@ 044 li
+Task: a targeted security review of in-flight changes.
+
+@ 045 li
+Fable 5.2 performance: fastest and leanest, with the fewest tool calls and tokens, sometimes less than half of the Opus agents'. Cost was about the same as both Opus runs, around $2.75 each.
+
+@ 046 li
+Main difference: Fable 5.2 found a Medium-severity issue that took complex reasoning across code that wasn't even finished.
+
+@ 047 p
+Though no agent was clearly better than the others across the board <prosody pitch="-0.75%" rate="+4%">that Medium aside</prosody>, each brought its own take on the same code. This goes to show more eyes on something beat one pair. Maybe in the future I'll do a proper quantitative analysis with numbers to make some of ye feel better. Until then, this anecdote serves as illustration that picking the best model really depends on your task <prosody pitch="-0.75%" rate="+4%">which is the same as saying, as Plato did, make sure the farmer isn't making his plough but actually farming</prosody>.
+
+@ 048 p
+In about two weeks I went from never having used Fable to having used 5.1 and 5.2. I wonder if the next Fable version will dethrone Opus?<break time="300ms"/> <phoneme alphabet="ipa" ph="ɔːɹ">Or</phoneme> will Opus remain the great work of Anthropic but never the best?
+
+@ 049 p
+For now, I think both have their place, just like the birds in the hero image: two birds,<break time="200ms"/> one pole,<break time="200ms"/> an arm each.<break time="400ms"/> We'll see if that holds when the next Fable lands. I may even update <sub alias="win get">winget</sub> first.
+
+@ 050 p
+Both mods are on wrote-it-down, if you'd like to give your own terminal the same treatment.
+
+@ 051 outro
+This post was last updated on 28 November 2026. This recording was made on 28 November 2026 for <sub alias="Tim Writes dot dev">timwrites.dev</sub>.
+
+@ 052 egg
+<lang xml:lang="ga-IE">Aíne</lang> gets<break time="200ms"/> Acne.<break time="500ms"/> A spellchecker that knows the word eejit.<break time="400ms"/> Two birds.<break time="300ms"/> A Fable.<break time="600ms"/> <prosody rate="-4%">But not a single mention of me,</prosody><break time="300ms"/> Brian.<break time="1000ms"/> Right so.<break time="400ms"/> Mind yourselves.
