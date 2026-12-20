@@ -97,5 +97,23 @@
     "recorded": "2026-11-28",
     "transition": "key-press",
     "sidecar": "9116d992a17fad61790dfa18dfb48287f3d950c310c82aa55b97b0169a0128f4"
+  },
+  "posts/suite-for-lyre-and-strings-op-1": {
+    "file": "posts/suite-for-lyre-and-strings-op-1.7864ecae8039.opus",
+    "seconds": 3291,
+    "bytes": 40578924,
+    "voice": "Brian",
+    "recorded": "2026-12-20",
+    "transition": "key-press",
+    "sidecar": "f4bb6c06993a2b86d3b330f730fc06dba7f55f06d6cd69abd213bb64f83d6015"
+  },
+  "projects/music-pipeline": {
+    "file": "projects/music-pipeline.d815cffbbf4c.opus",
+    "seconds": 1662,
+    "bytes": 6247843,
+    "voice": "Brian",
+    "recorded": "2026-12-20",
+    "transition": "key-press",
+    "sidecar": "43a960ece6aa73cbddd7be0d3e3ed95648cd05da46dcfb327bfa117f76604396"
   }
 }

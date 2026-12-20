@@ -28,6 +28,8 @@ const LANG = 'en-IE';
 const PITCH = '-1.5%';
 const FORMAT = 'riff-24khz-16bit-mono-pcm';
 const RATE = 24000;
+const SPEECH = { rate: RATE, channels: 1, bitrate: '32k' };
+const MUSIC = { rate: 48000, channels: 2, bitrate: '96k' };
 
 const [command, id, ...flags] = process.argv.slice(2);
 if (!['init', 'check', 'respell', 'build', 'audition', 'publish'].includes(command) || !id) fail('usage: narrate.mjs <init|check|respell|build|audition|publish> <entry> [--summary] [--force]');
@@ -236,7 +238,10 @@ async function build({ voice, segments, speakers = {} }, { lang, pitch, transiti
   const sting = effectAudio(transition ?? lexicon.transition);
   // "@ 027 h sting=<name>" plays a registered effect before that segment, framed like the transition.
   const stings = new Map([...new Set(segments.map((s) => s.sting).filter(Boolean))].map((name) => [name, effectAudio(name)]));
-  const quiet = (ms) => Buffer.alloc(Math.round((ms / 1000) * RATE) * 2);
+  // Speech settings fold a stereo clip to mono and cut everything above 12kHz, on a build that looks fine.
+  const out = segments.some((s) => s.clip && channelsOf(clipFile(s.clip)) > 1) ? MUSIC : SPEECH;
+  const frame = out.channels * 2;
+  const quiet = (ms) => Buffer.alloc(Math.round((ms / 1000) * out.rate) * frame);
   const parts = [];
   const timeline = [];
   let samples = 0;
@@ -252,20 +257,20 @@ async function build({ voice, segments, speakers = {} }, { lang, pitch, transiti
     // A segment's own sting takes the transition's place where both fall, or the two would play back to back.
     const own = segment.sting && stings.get(segment.sting);
     const framed = !own && sting && (segments[i - 1]?.kind === 'intro' || segment.kind === 'outro');
-    const lead = own ? [quiet(900), own, quiet(700)] : framed ? [quiet(700), sting, quiet(700)] : [quiet(gapBefore(segments[i - 1], segment))];
-    if (own) timeline.push(`${clock((samples + lead[0].length / 2) / RATE)}  --- sting ${segment.sting}`);
-    else if (framed) timeline.push(`${clock((samples + lead[0].length / 2) / RATE)}  --- transition`);
-    const speech = trim(pcm(readFileSync(file), file));
-    samples += lead.reduce((n, part) => n + part.length, 0) / 2;
+    const lead = own ? [quiet(900), widen(own, out), quiet(700)] : framed ? [quiet(700), widen(sting, out), quiet(700)] : [quiet(gapBefore(segments[i - 1], segment))];
+    if (own) timeline.push(`${clock((samples + lead[0].length / frame) / out.rate)}  --- sting ${segment.sting}`);
+    else if (framed) timeline.push(`${clock((samples + lead[0].length / frame) / out.rate)}  --- transition`);
+    const speech = widen(trim(pcm(readFileSync(file), file)), out);
+    samples += lead.reduce((n, part) => n + part.length, 0) / frame;
     const label = segment.speaker ? `${segment.kind} ${segment.speaker}` : segment.kind;
-    timeline.push(`${clock(samples / RATE)}  ${segment.id} ${label.padEnd(13)} ${textOf(segment.ssml).slice(0, 70)}`);
-    samples += speech.length / 2;
+    timeline.push(`${clock(samples / out.rate)}  ${segment.id} ${label.padEnd(13)} ${textOf(segment.ssml).slice(0, 70)}`);
+    samples += speech.length / frame;
     parts.push(...lead, speech);
     if (segment.clip) {
-      const audio = trim(clipAudio(segment.clip));
-      samples += quiet(600).length / 2;
-      timeline.push(`${clock(samples / RATE)}  --- clip ${segment.clip}`);
-      samples += audio.length / 2;
+      const audio = trim(clipAudio(segment.clip, out), out);
+      samples += quiet(600).length / frame;
+      timeline.push(`${clock(samples / out.rate)}  --- clip ${segment.clip}`);
+      samples += audio.length / frame;
       parts.push(quiet(600), audio);
     }
     process.stdout.write(`\r${i + 1}/${segments.length}`);
@@ -274,25 +279,39 @@ async function build({ voice, segments, speakers = {} }, { lang, pitch, transiti
   const data = Buffer.concat(parts);
   const wav = join(dir, `${name}.wav`);
   const opus = join(dir, `${name}.opus`);
-  writeFileSync(wav, Buffer.concat([riffHeader(data.length), data]));
+  writeFileSync(wav, Buffer.concat([riffHeader(data.length, out), data]));
   writeFileSync(join(dir, name === slug ? 'timeline.txt' : `${name}.txt`), timeline.join('\n') + '\n');
   // Without bitexact the Ogg stream gets a random serial number, so the same take would hash,
   // and so publish, under a new name every build.
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libopus', '-b:a', '32k', '-ac', '1', '-fflags', '+bitexact', '-flags:a', '+bitexact', opus]);
-  if (name === slug) writeFileSync(join(dir, 'built.json'), JSON.stringify({ sidecar: sidecarHash(), seconds: Math.round(samples / RATE), transition: transition ?? lexicon.transition ?? 'none', ...(stings.size && { stings: [...stings.keys()] }) }));
-  console.log(`\n${clock(samples / RATE)} of audio, ${requests} new requests, ${segments.length - requests} from cache\n${opus}`);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libopus', '-b:a', out.bitrate, '-ac', String(out.channels), '-fflags', '+bitexact', '-flags:a', '+bitexact', opus]);
+  if (name === slug) writeFileSync(join(dir, 'built.json'), JSON.stringify({ sidecar: sidecarHash(), seconds: Math.round(samples / out.rate), transition: transition ?? lexicon.transition ?? 'none', ...(stings.size && { stings: [...stings.keys()] }) }));
+  console.log(`\n${clock(samples / out.rate)} of audio, ${requests} new requests, ${segments.length - requests} from cache\n${opus}`);
 }
 
 // A clip is already published, so it's fetched from the container the page plays it from:
 // the recording can't splice in a different take from the one a reader hears.
-function clipAudio(src) {
+function clipFile(src) {
   const base = consts.match(/AUDIO_URL = '([^']+)'/)[1];
   const file = join(cache, 'clips', src.replaceAll('/', '_'));
   if (!existsSync(file)) {
     mkdirSync(dirname(file), { recursive: true });
     execFileSync('curl', ['-sSf', '-o', file, `${base}/${src}`]);
   }
-  return execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 's16le', '-ac', '1', '-ar', String(RATE), '-'], { maxBuffer: 2 ** 27 });
+  return file;
+}
+
+function clipAudio(src, { rate, channels }) {
+  return execFileSync('ffmpeg', ['-v', 'error', '-i', clipFile(src), '-f', 's16le', '-ac', String(channels), '-ar', String(rate), '-'], { maxBuffer: 2 ** 28 });
+}
+
+function channelsOf(file) {
+  return Number(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels', '-of', 'csv=p=0', file], { encoding: 'utf8' }));
+}
+
+// The voice and the effects are mono at RATE. The copy in each ear is at full level, which keeps the balance against a clip that a mono take had.
+function widen(data, { rate, channels }) {
+  if (channels === 1) return data;
+  return execFileSync('ffmpeg', ['-v', 'error', '-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-af', 'pan=stereo|c0=c0|c1=c0', '-ar', String(rate), '-f', 's16le', '-'], { input: data, maxBuffer: 2 ** 28 });
 }
 
 function publish() {
@@ -352,15 +371,16 @@ function pcm(buffer, file) {
 
 // The service pads each clip with silence of its own choosing. Cut back to the speech so
 // the gaps in the stitched file are the ones asked for.
-function trim(data) {
-  const loud = (i) => Math.abs(data.readInt16LE(i * 2)) > 200;
-  const pad = Math.round(0.03 * RATE);
-  const count = data.length >> 1;
+function trim(data, { rate, channels } = SPEECH) {
+  const frame = channels * 2;
+  const loud = (i) => Array.from({ length: channels }, (_, c) => data.readInt16LE(i * frame + c * 2)).some((v) => Math.abs(v) > 200);
+  const pad = Math.round(0.03 * rate);
+  const count = Math.floor(data.length / frame);
   let start = 0;
   let end = count - 1;
   while (start < end && !loud(start)) start++;
   while (end > start && !loud(end)) end--;
-  return data.subarray(Math.max(0, start - pad) * 2, Math.min(count, end + 1 + pad) * 2);
+  return data.subarray(Math.max(0, start - pad) * frame, Math.min(count, end + 1 + pad) * frame);
 }
 
 // A library effect arrives at whatever level its maker liked. Scale it to a fixed share of full
@@ -373,17 +393,17 @@ function level(data, peak) {
   return out;
 }
 
-function riffHeader(bytes) {
+function riffHeader(bytes, { rate, channels }) {
   const h = Buffer.alloc(44);
   h.write('RIFF', 0, 'ascii');
   h.writeUInt32LE(36 + bytes, 4);
   h.write('WAVEfmt ', 8, 'ascii');
   h.writeUInt32LE(16, 16);
   h.writeUInt16LE(1, 20);
-  h.writeUInt16LE(1, 22);
-  h.writeUInt32LE(RATE, 24);
-  h.writeUInt32LE(RATE * 2, 28);
-  h.writeUInt16LE(2, 32);
+  h.writeUInt16LE(channels, 22);
+  h.writeUInt32LE(rate, 24);
+  h.writeUInt32LE(rate * channels * 2, 28);
+  h.writeUInt16LE(channels * 2, 32);
   h.writeUInt16LE(16, 34);
   h.write('data', 36, 'ascii');
   h.writeUInt32LE(bytes, 40);

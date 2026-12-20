@@ -1,0 +1,334 @@
+---
+title: Emerald’s music pipeline
+description: >-
+  Plain-text notation in, gapless loops out: how a C# renderer plays an AI’s ABC scores on sampled lyres, and how you test music when the composer can’t hear.
+lede: >-
+  Opus couldn’t compose an Opus, or so I thought until this.
+date: 2026-12-20
+tags: ['csharp', 'midi', 'ffmpeg', 'music']
+status: active
+repo: https://github.com/tim2277/wrote-it-down
+draft: false
+heroImage: ../../assets/posts/suite-for-lyre-and-strings-op-1/title-first-draft.png
+heroAlt: >-
+  Four lines of sheet music for a single instrument, in 3/4 time, titled “Title theme, the very first draft” and credited to “Opus, for Tim”. The tune climbs from a low A, and reaches its highest note at the end of the third line.
+---
+
+import Callout from '../../components/Callout.astro';
+import Pipeline from '../../components/Pipeline.astro';
+import Step from '../../components/Step.astro';
+import Summary from '../../components/Summary.astro';
+
+<Summary>
+  How the soundtrack in [Suite for Lyre and Strings, Op. 1](/posts/suite-for-lyre-and-strings-op-1/) gets from plain text to a loop in a game: Opus writes the notes, a C# tool plays them on recordings of real instruments, and I say whether it's any good. The post is the story. This page is the plumbing: how the renderer works, how one piece joins the next without a bump, what can be tested by something with no ears, and what broke.
+</Summary>
+
+On one cold December "I gave you my challenge [to compose music] and the very next day you had me an orchestral suite".
+
+This project is how I went from knowing very little of technical music knowledge to knowing what a bridge is, a soundstage, a soundscape, and can now barely read ABC notation all for the purpose of making my game's original sound track (OST). We went from a single instrument to a 16-instrument orchestra.
+
+<Callout title="Who’s the expert here?">
+  Not me, I can't hold a beat to play a Souls-like game to beat a boss. As I confess in [the post](/posts/suite-for-lyre-and-strings-op-1/), my technical knowledge of music is very limited, and most of this page is what Opus explained to me while we were building the thing. Where a concept needs a musician, Opus 5.5 explains it directly: every blockquote from here down is Opus, in its own words.
+</Callout>
+
+Project Emerald is the codename for my hobby game. It's a text <abbr title="Role Playing Game">RPG</abbr> set in early medieval Ireland, and [the post](/posts/suite-for-lyre-and-strings-op-1/) tells how Opus ended up as its composer. This page is the technical side. Opus composes and plans, Sonnet agents build the game code and test it, and I listen and rule in plain words ("keepers / redo"). Everything below exists to make that loop short and to catch the mistakes that don't need ears.
+
+There's a [stripped-down renderer](https://github.com/tim2277/wrote-it-down/tree/c24336e4e3416b86454a9873689495ac67ab6ea3/posts/suite-for-lyre-and-strings-op-1/renderer) to go with it: one C# file that takes a MIDI file and a free sample library, and gives you back a lyre in a hall.
+
+## The stack, briefly
+
+| Layer | Built with |
+| --- | --- |
+| Notation | [ABC](https://abcnotation.com/), plain text, one voice per instrument |
+| Player | One HTML page around [abcjs](https://github.com/paulrosen/abcjs) 6.4.4: sheet music, playback, <abbr title="Musical Instrument Digital Interface">MIDI</abbr> and WAV export |
+| Renderer | `Render-Midi.cs`, a C# file run with `dotnet run`, no project and no NuGet packages |
+| Instruments | [sfz](https://sfzformat.com/) maps over recorded samples: [Cithara Barbarica](https://github.com/sfzinstruments/cithara-barbarica) for the lyre, [Hedmarking](https://freesound.org/people/Hedmarking/) for the bone flute and pan pipes, [VCSL](https://github.com/sgossner/VCSL) for the folk harp and low recorder, all CC0 |
+| Finishing | ffmpeg: convolution reverb, loudness, and MP3 through LAME |
+| Game | [Prowl](https://github.com/ProwlEngine/Prowl) 4.0.0, a C# engine |
+
+The samples live outside the game's repository, with each Git library pinned to a commit. Only the finished MP3s ship. One voice isn't an instrument at all: the sung laments are by [Katarina Rose](https://freesound.org/people/womb_affliction/packs/31252/) (CC BY 4.0), and each is played as a whole phrase and never re-pitched.
+
+## From text to a tune
+
+<Pipeline label="From ABC to a finished track" caption="One pass round the loop. Only one of the steps can tell whether it sounds good.">
+  <Step title="💡 Ideas" by="Tim" human>
+    Decides what purpose the tune serves and how the texture of the music should sound. What story will it tell?
+  </Step>
+  <Step title="✍️ Compose" by="Opus">
+    Works out how to communicate the idea. Writes the score as ABC: notes, bars, dynamics, and a MIDI program number for each voice.
+  </Step>
+  <Step title="🎼 Export" by="abcjs">
+    Parses the ABC and writes a MIDI file.
+  </Step>
+  <Step title="🎻 Render" by="C#">
+    Plays each note from a recording of the instrument and mixes the lot.
+  </Step>
+  <Step title="⛪ Finish" by="ffmpeg">
+    Adds the hall, levels the loudness, writes the MP3.
+  </Step>
+  <Step title="👂 Listen" by="Tim" human loop="until it’s a keeper">
+    Says what's wrong in plain words, and the ABC goes back to Opus.
+  </Step>
+</Pipeline>
+
+As much as Opus can compose, review the peak decibel levels, detect faulty notes, and review the length of the piece, Opus cannot actually hear anything. So mainly my ears do the quality check with the occasional friend giving their feedback. That means the slowest part of this entire pipeline is actually the creative review.
+
+### Why the renderer never reads ABC
+
+Parsing ABC[^abc] is the hard part, and `abcjs` already does it. So the renderer only reads MIDI, and `abcjs` makes the MIDI, the same way whether I press Download in the player or a script does it for me. That script opens the player page in a headless Edge through Playwright and clicks the button. Either way the notes in the render are the notes I heard in the player.
+
+MIDI suits this well because it holds no sound at all.[^midi] It says that program 46 plays this key, this hard, from here to here. In the player, 46 is a stock computer harp. In the renderer it's a lyre. A small JSON file maps each program to an sfz (an open, plain-text format that maps audio samples into playable virtual instruments[^sfz]), along with how that instrument behaves: how long it rings, how fast it's choked, how early it has to start.
+
+The player replaced an online converter that I used for the first three drafts. The synth inside `abcjs` is fine for judging a tune, but it has one take per note and cuts every note off at its written length, and that's most of what makes a computer harp sound like a computer harp.
+
+## Inside the renderer
+
+The renderer is about 1,200 lines of C# with the files it includes, and about half of that is reading formats: MIDI, sfz and WAV. The part that makes it sound like somebody is playing is small.
+
+### The wobble
+
+Every note is moved by up to 12 ms either way and made up to 10% louder or softer. Both come from a seeded random number generator, so the same MIDI gives the same performance every time, and a change in the render is a change in the score.
+
+Each instrument also has a lead, the number of milliseconds its notes start early. A recording doesn't begin at full volume: the lyre needs 25 ms before the string speaks, and the cow horn needs 130. Without the lead, everyone is late by a different amount.
+
+> Nobody plays exactly on the beat. Two people plucking the same note together land a few milliseconds apart, and that untidiness is part of how you can tell there are two of them. Line everything up perfectly and they blur into one machine.
+>
+> The start of a note is called its attack. A plucked string's is quick and a horn's is slow, because breath takes a moment to get the air moving. A horn player allows for that without thinking about it. A recording has to be told.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+### Round robin
+
+Play the same recording twice in a row and you hear the same recording twice in a row. Cithara Barbarica has four takes of every string, so each time a key comes round, the renderer moves on to the next take.[^round-robin] Those ten strings also have to cover the notes between them, so a recording is stretched by playing it slightly faster or slower, with Hermite interpolation[^hermite] between the samples.
+
+### Ringing and choking
+
+A plucked string doesn't stop when the note on the page does. The lyre rings for 2.5 seconds past its written end and then fades, and the damped lyre for 1.5.
+
+Then the opposite problem: a string can't ring through its own next pluck. Early on, a repeated note sounded as if it had been plucked twice. So when the same key is struck again in the same voice, the earlier note is cut off over 60 ms.[^choke]
+
+> A plucked string is fire-and-forget. The player starts the sound and it dies away by itself, so the length written on the page tells you when the next thing happens, not when this one stops. That's ringing: the sound carries on after the note is officially over.
+>
+> Choking is what ends it early: a finger laid on the string, or the same string plucked again. One string can only play one note at a time, so a new pluck has to cancel the old one. Different strings don't get in each other's way, which is why a chord can ring and a repeated note can't.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+### Holding a note that was recorded short
+
+Wind instruments have the reverse trouble. The bone flute is one short clip with a few blows in it, so a held note has to loop a piece of the recording for as long as it's held.
+
+The usual advice is an equal-power crossfade at the join, which keeps two different sounds at an even volume. Here both ends of the loop are the same waveform, lined up, and an equal-power fade swells them by up to 3 dB in the middle. A plain linear fade is right, and the renderer's sfz reader has an extra setting for it.
+
+> A blown note lasts as long as the breath behind it, so it has a steady middle that a plucked note never gets. That middle is the part you can repeat.
+>
+> The join is where the arithmetic matters. Fade between two unrelated sounds and their peaks rarely line up, so a plain fade dips halfway through, and the equal-power curve is there to prop it up. Fade between two identical waves and every peak lines up, so there's no dip to fix, and the propping-up becomes a bulge.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+### Making it imperfect: the hall
+
+The reverb is a convolution[^convolution]: every sample of the dry mix sets off a recording of how a room answers. The room here was never a room. It's 3.2 seconds of pink noise[^pink-noise], a different noise in each ear, with the top and bottom filtered off and an exponential fade, generated by `ffmpeg`. There's a louder setting for a cathedral.
+
+Like most things, the reverb is just matrix mathematics which happens to be noise.
+
+> Clap once in a church and what comes back is a few seconds of echoes, getting quieter. Record that and you have the room's impulse response: its answer to a very short sound. Digital audio is a long row of very short sounds, so once you know the answer to one, you can give every sample its own copy and add them all up. That's convolution.
+>
+> Echoes arrive in their thousands, too close together to tell apart, and by then they're very nearly noise. That's why fading static can pass for a building.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+### Loudness
+
+By default, ffmpeg's `loudnorm` brings the track to -20 <abbr title="Loudness Units relative to Full Scale">LUFS</abbr> with peaks under -2 dB.[^loudnorm] It does that by moving the gain as it goes, which suits a piece that stays at one level. On the winter tune it lifted the quiet opening nearly to the level of the peak. So there's a `--keep-dynamics` option that measures the whole piece first, applies one gain to all of it, and limits the peaks.
+
+> Peak and loudness are different measurements. The peak is the highest single point of the wave. Loudness is how strong it sounds to a person over time, which is what LUFS estimates. One drum hit can have a huge peak and barely move the loudness.
+>
+> The distance between the quiet parts and the loud parts is called the dynamics, and in the winter tune that distance is the story: it starts as frost and ends as hope. Level it out and all you've done is turn up the frost.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+### Loops with no gap
+
+A looping track has a problem the others don't: at the end of the file the hall is still ringing. Cut the file there and the loop clicks. Leave the tail on and there's a hole in the music.
+
+So the renderer works out where the music ends (the last note, rounded up to the end of its bar) and folds everything after that back onto the start:
+
+```csharp
+for (int j = 0; j < src.Length; j++)
+{
+    folded[c][j % musical] += src[j];
+}
+```
+
+The second time round, the opening bar has the last bar's echo in it, as it would in a real room. The catch is that it has it the first time round too, before there's been a last bar.
+
+The file format has to cooperate as well. MP3 works in blocks of 1,152 samples, so an encoder pads both ends with silence.[^lame] The two stock tracks I tested the engine with had 37 ms and 88 ms of it at every join. LAME writes a tag saying how much to trim, and Prowl's decoder honours it: the title's intro decodes to exactly 962,182 samples, which is not a whole number of blocks.
+
+## More players than ABC can hold
+
+ABC did well up to about four voices. Then we tried the soundtrack as one nine-minute suite, for a 16-part orchestra and again for lyre, harp and strings, and it ran out: that many players, with tempo changes and swells across whole phrases, didn't survive `abcjs`'s rules about lining voices up.
+
+So those two scores are C# programs. The notes are still spelt the way ABC spells them, and the program works out the rest: held chords shared between players so each one moves as little as possible[^voice-leading], broken chords for the harp, a bass line from the chord names. It writes the MIDI file directly, and the same renderer plays it on [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), another CC0 library.
+
+> A chord is several notes at once, and in an orchestra they're shared out among the players. When the chord changes, anyone whose note is in both chords stays put, and everyone else goes to the nearest note they can use. Musicians call it voice leading, and it's why a change of chord sounds like one thing shifting and not four people jumping.
+>
+> A broken chord is the same notes played one after another, which suits a harp.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+Having C# in the pipeline means badly specified music throws an exception - the wrong number of beats in a bar, a note the instrument can't play, all plain old C# exceptions.
+
+More players also needed a soundstage, which is where everyone seems to sit.[^stereo-imaging] The renderer gained three settings per instrument:
+
+| Setting | What it does | In the suites |
+| --- | --- | --- |
+| `pan` | Left to right | First violins left, cellos and basses right, the lyre in the centre |
+| `send` | Front to back: how much more of a player the hall hears than you do directly | 0 dB for the lyre and first violins, about 2.5 for winds, 4.5 for brass and drums |
+| `swell` | A held note grows to its middle and eases off, like a bow or a breath | Around 0.28 for strings and 0.2 for winds, notes over 0.8 s only |
+
+The first version had everyone seated left to right but at the same distance[^distance], and it sounded like separate recordings played at once. `send` is what puts the brass at the back.
+
+> Turning a player down doesn't move them back. A quiet violin up close just sounds like a quiet violin. Much of what tells your ear the distance is the mix of two sounds: the one that came straight to you, and the one that bounced off the walls first. Up close it's mostly the first, and at the back of a hall it's mostly the second. So the brass gets pushed back by sending more of it to the hall.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+## In the game
+
+### The story picks the music
+
+Emerald's story is written in its own small language, Ris, and Ris has a `music` keyword. It goes on a conversation's header, where it applies once as the conversation starts, or on a line of its own where the story wants a change:
+
+```text
+conversation Birth (speaker: narrator, music: "failte-intro") {
+    ...
+    music "failte";
+    ...
+}
+```
+
+Where it goes matters. The birth opens on a lullaby, and a livelier welcome starts once you've chosen the child's gender. There's an "I meant another" option, which rewinds to the question and replays that part of the scene, music requests included. So the lullaby sits on the header, where a rewind can't reach it, and the welcome sits inside the choices.
+
+Music is presentation, not state. Nothing about it goes in the save, and a loaded game works out which cue it should be playing by replaying the story to where you were. A cue that doesn't exist is silence, not an error.
+
+### Waiting for the end of the phrase
+
+The default change is a 1.5-second crossfade. For tunes that were written to follow each other, that would be a waste, so those wait.
+
+> A phrase is a sentence in music, and a cadence is its full stop: the place where the tune settles and a singer could take a breath. Cut a tune anywhere else and it sounds interrupted, even if you couldn't say why. A bridge is a short passage that gets you from one tune to the next, the way "anyway" does in a conversation.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+A JSON file describes each cue: the clip that loops, the seconds where its phrases end[^cadence], which cues it may follow, and a bridge if it has one.
+
+```json
+"failte-intro": {
+  "loop": "failte-intro",
+  "cadences": [10.435, 20.870, 31.304, 41.739]
+},
+"failte": {
+  "bridge": "failte-bridge",
+  "bridgeLength": 17.081,
+  "loop": "failte",
+  "joinsFrom": ["failte-intro"]
+}
+```
+
+A planner looks at that every frame and picks one of four things: do nothing, crossfade, wait for the next phrase ending and join there, or hand over from a finished bridge to its loop. On a join, the new clip starts at full volume and the old one fades over half a second, so its last note isn't cut off. A bridge gets two seconds to ring out under its loop.
+
+In practice: the title's lyre-alone intro starts on the studio card, so the music has grown by the time the title appears, and the flute joins at the next half-phrase, at most 10.9 seconds later. The welcome waits for the lullaby to finish its phrase, plays its 17-second bridge once, then loops.
+
+Every clip is cut from the approved score by a script, which takes whole sections of the ABC, in any order, and writes a new one. Nothing is copied by hand, so a fix to the score reaches its clips when they're cut again.
+
+## Testing without ears
+
+Opus is a deaf composer: not a single note can be heard by Opus. That means the final verdict needs a pair of human ears. A human who isn't proficient in musical language. Thankfully Opus can translate my attempts to explain what I hear into actionable feedback.
+
+Opus can't hear and the scripts don't try, so every check is something a program can measure. They fall into three groups.
+
+**The samples, before they're used.** A tool measures every recording in a folder: the pitch it really sounds, where the sound starts, how fast it speaks, how long it holds, how loud it is. File names can't be trusted. VCSL's harp files are named an octave below what they sound, and the lyre's map plays everything an octave above what's written. The orchestra's sfz maps set each note to the same measured loudness, so how hard it's played is decided by the score and not by how close the microphone was that day.
+
+**The score, before anyone listens.**
+
+- The renderer prints how many notes each instrument got, and Opus checks that after every render.
+- A clash finder lists every place where two players hold notes a semitone or a major seventh apart.[^semitone] It never fails a score, because plenty of those are deliberate. Opus goes through the list and judges each one.
+- A balance script renders each player alone and prints a table of levels, a row for every 15 seconds. The tune should sit a few dB above whatever is under it.
+- The suites stop with the bar's number if a bar doesn't add up, or if a note is outside what the player's samples cover.
+
+> A semitone is the smallest step on a piano, from one key to the very next. Hold two notes that close together and they grate. A major seventh is one semitone short of an octave, and it's a milder version of the same sourness. Both are useful, because a clash that settles into something sweeter is a good part of what makes you want the next note. A clash nobody meant is just a wrong note, and a clash finder can't tell the two apart.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+**The joins, in the running game.** The planner has no engine code in it, so its awkward cases are unit tests: a wait that carries round the end of the loop, a request that changes its mind halfway, a clock that steps back slightly and isn't a loop wrapping. Then Sonnet drove the real game with the music volume at 0, so nobody had to hear the test runs, and read the log. The title joined with the intro at 10.91 seconds, for a phrase that ends at 10.909. The bridge handed over at 17.09, against a written length of 17.081.
+
+Then I listened, for the part none of that can tell you: "It worked really well."
+
+## What broke
+
+### The flute that played the lullaby
+
+The first game clips put the lullaby's tune on the bone flute. `abcjs` gives a voice with nothing but rests no MIDI track at all. In the intro the flute has nothing to play yet, so its track vanished, every instrument after it moved up one, and the file was valid and the render was clean.
+
+The script that cuts the clips now leaves a silent voice out of the ABC altogether, and the note count per instrument is checked after every render, because that's the one place the mistake shows.
+
+### Two more from the same place
+
+- **Voices have to break their lines at the same bars.** `abcjs` builds its MIDI tracks a line of music at a time, so a voice with a line break in a different place has some of its notes exported on another voice's track. Again, no warning.
+- **Every instrument change is written to channel 0.** The notes of each voice are on a channel of their own, but the message saying what should play them isn't. The renderer spots a track that plays on one channel and moves the message there.
+
+### The format that half works
+
+OGG Vorbis would be a bit over half the size of MP3. Prowl plays it, and loops it, and reports its length as zero. The audio library underneath, [miniaudioex](https://github.com/japajoe/miniaudioex), registers its Vorbis decoder with the playback engine, but the functions that read a file's details build a default decoder without it. With no length, the game never sees the loop come round, and joins depend on that.
+
+Opus, the format, isn't decoded at all. Decoding it ourselves would mean holding the whole track in memory, around 70 MB for a three-minute loop against 9 MB streamed.
+
+'twas a shame we couldn't use Opus the composer with Opus the audio format for the game. My experience of the Opus audio format is that it sounds closer to a WAV file than MP3 does. We'll just have to make do.
+
+So the music ships as MP3 at 256 kbit/s, just under 2 MB a minute. The fix belongs upstream, and it's parked until the proof of concept is done.
+
+### The silence that sounded like a crash
+
+One draft of the winter tune had whole bars of rest in it, and I heard them as the track stopping. The renderer ends a lyre string 2.5 seconds after its written end, though the recordings ring for longer, so a long rest fell to nothing at all. The fix was in the score and not in the code: a silence is now written as a held note, tied through the gap, and the strings die away by themselves.
+
+Silence in music is interesting, because it can be used as a very strong effect but the problem with the _perfect_ instrument renders is that they don't act like real instruments ruled by physics. So we make sure to add a bit of physics back in.
+
+## Known limits
+
+- **Nobody slides.** Every note is a separate recording, so there's no moving from one note to the next the way a singer or a violinist would.
+- **Only the lyre has spare takes.** The other instruments have one recording per note (most of the orchestra has a second for louder playing), so a repeated note on those is the same take again.
+- **The lyre has no low notes.** Its lowest string is the E above middle C. The bass is a folk harp.
+- **Ringing is a fixed number of seconds**, not what the string would really do. Write a long rest and it shows.
+- **The renderer reads a small part of sfz.** Key and velocity ranges, round robin, tuning, volume, loops and a simple attack and release. Filters are ignored, and a library's knobs stay at their resting position.
+- **It isn't live.** The game plays finished files, so the music can wait for the story, but it can't change key or speed to suit it.
+- **A clean set of checks says nothing about whether it's any good.** That still takes somebody with ears.
+
+I learnt more about music than I had in my entire life from a model named Opus, which is fitting for a [maestro](https://en.wikipedia.org/wiki/Maestro).
+
+[^abc]: ["ABC notation"](https://en.wikipedia.org/wiki/ABC_notation), _Wikipedia_, accessed 20 December 2026 - "ABC notation is a shorthand form of musical notation for computers."
+
+[^midi]: ["MIDI"](https://en.wikipedia.org/wiki/MIDI), _Wikipedia_, accessed 20 December 2026 - "A MIDI file is not an audio recording. Rather, it is a set of instructions".
+
+[^sfz]: ["SFZ Format"](https://sfzformat.com/), sfzformat.com, accessed 20 December 2026 - "The SFZ format is a file format to define how a collection of samples are arranged for performance."
+
+[^round-robin]: ["seq_position"](https://sfzformat.com/opcodes/seq_position/), _SFZ Format_, accessed 20 December 2026 - the sfz setting behind it, "used together with seq_length to use samples as round robins".
+
+[^hermite]: ["Cubic Hermite spline"](https://en.wikipedia.org/wiki/Cubic_Hermite_spline), _Wikipedia_, accessed 20 December 2026 - "typically used for interpolation of numeric data specified at given argument values", "to obtain a continuous function". Here the data is the recording, and the function is the wave between its samples.
+
+[^choke]: ["Damping (music)"](https://en.wikipedia.org/wiki/Damping_(music)), _Wikipedia_, accessed 20 December 2026 - "a technique in music for altering the sound of a musical instrument by reducing oscillations or vibrations". Guitarists call it choking too.
+
+[^convolution]: ["Reverb effect"](https://en.wikipedia.org/wiki/Reverb_effect), _Wikipedia_, accessed 20 December 2026 - "Convolution reverb uses impulse responses to record the reverberation of physical spaces and recreate them digitally."
+
+[^pink-noise]: ["Pink noise"](https://en.wikipedia.org/wiki/Pink_noise), _Wikipedia_, accessed 20 December 2026 - "In pink noise, there is equal energy per octave of frequency."
+
+[^loudnorm]: ["loudnorm"](https://ffmpeg.org/ffmpeg-filters.html#loudnorm), _FFmpeg Filters Documentation_, accessed 20 December 2026 - "EBU R128 loudness normalization. Includes both dynamic and linear normalization modes."
+
+[^lame]: ["LAME technical FAQ"](https://lame.sourceforge.io/tech-FAQ.txt), The LAME Project, accessed 20 December 2026 - "LAME embeds the amount of padding in the ancillary data of the first frame of the MP3 file."
+
+[^voice-leading]: ["Voice leading"](https://en.wikipedia.org/wiki/Voice_leading), _Wikipedia_, accessed 20 December 2026 - "generally minimising movement to common tones as well as steps to the closest chord tone possible".
+
+[^stereo-imaging]: ["Stereo imaging"](https://en.wikipedia.org/wiki/Stereo_imaging), _Wikipedia_, accessed 20 December 2026 - "the perceived spatial locations of the sound source(s), both laterally and in depth".
+
+[^distance]: ["Sound localization"](https://en.wikipedia.org/wiki/Sound_localization), _Wikipedia_, accessed 20 December 2026 - "The distance cues are the loss of amplitude, the loss of high frequencies, and the ratio of the direct signal to the reverberated signal."
+
+[^cadence]: ["Cadence"](https://en.wikipedia.org/wiki/Cadence), _Wikipedia_, accessed 20 December 2026 - "the end of a phrase in which the melody or harmony creates a sense of full or partial resolution".
+
+[^semitone]: ["Semitone"](https://en.wikipedia.org/wiki/Semitone), _Wikipedia_, accessed 20 December 2026 - "among the most dissonant intervals when sounded harmonically".

@@ -24,7 +24,12 @@
     "awe": { "ipa": "ɔː" },
     "azure": { "ipa": "ˈæʒər" },
     "merrow": { "ipa": "ˈmɛɹoʊ" },
-    "werren": { "ipa": "ˈwɛɹən" }
+    "werren": { "ipa": "ˈwɛɹən" },
+    "bass": { "ipa": "beɪs" },
+    "basses": { "ipa": "ˈbeɪsɪz" },
+    "nuget": "new get",
+    "sfz": "S F Z",
+    "ffmpeg": "F F em peg"
   },
   "code": {
     "timwrites.dev": "Tim Writes dot dev",
@@ -129,6 +134,18 @@
     "M cccc lxxi": "M, C C C C, L X X I",
     "mermaid.js": "mermaid dot J S",
     "build.inlineStylesheets: 'never'": "build dot inline stylesheets, never",
+    "abcjs": "A B C J S",
+    "|": "upright line",
+    "A,": "A comma",
+    "Render-Midi.cs": "render MIDI dot C S",
+    "dotnet run": "dot net run",
+    "ffmpeg": "F F em peg",
+    "loudnorm": "loud norm",
+    "--keep-dynamics": "dash dash keep dynamics",
+    "pan": "pan",
+    "send": "send",
+    "swell": "swell",
+    "music": "music",
     "stdout": "standard out",
     "stdin": "standard in"
   }

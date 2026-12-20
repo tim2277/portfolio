@@ -1,0 +1,318 @@
+---
+title: "Suite for Lyre and Strings, Op. 1"
+description: >-
+  Opus cannot hear but it composed tracks for my retro text RPG anyway. In ABC notation on CC0 samples. Opus even managed to compose an orchestral suite for fun.
+lede: >-
+  Op. 1, by Opus, in Opus.
+date: 2026-12-20
+tags: ['opus']
+heroImage: ../../assets/generated/suite-op-1-hero.jpg
+heroAi: composite
+heroAlt: >-
+  Opus as a great composer, in the style of an old oil portrait: wild grey hair, a red scarf and red cuffs, and a blank face stamped with the Japanese for “composer”, 作曲家. One hand holds a quill in the air, the other a score titled “Suite for Lyre and Strings, Op. 1”. A lyre stands on the desk by a frosted window.
+draft: false
+---
+
+import Summary from '../../components/Summary.astro';
+import AudioClip from '../../components/AudioClip.astro';
+import Callout from '../../components/Callout.astro';
+import Pipeline from '../../components/Pipeline.astro';
+import Step from '../../components/Step.astro';
+import Figure from '../../components/Figure.astro';
+import titleFirstDraft from '../../assets/posts/suite-for-lyre-and-strings-op-1/title-first-draft.png';
+
+<Summary>
+  I can't keep a beat and Opus can't hear, so naturally we made a soundtrack together. This is how Opus composed the music for my hobby game as plain text, how real instruments ended up playing it, and why winter took six goes in one afternoon. There's also an orchestra, a lyre that nearly got written out of its own show, and a composer with no ears who almost had me in tears.
+</Summary>
+
+If you'd asked me three weeks ago could Opus actually compose proper music, I would have shaken my head and said "nope". A future model? *Maybe*.
+
+Turns out I didn't need to wait for the future. Opus can compose music just like Opus can make images with the right **tools**.
+
+Let's see how Opus became the composer for my hobby game project (codenamed *Emerald*).
+
+## Prelude
+
+> "Really good for a composer with no ears." - Tim December 2026
+
+A bit about the game to set the scene: Project Emerald is a narrative-driven text <abbr title="Role Playing Game">RPG</abbr> inspired by the old 2D <abbr title="Japanese Role Playing Game">JRPG</abbr>s, like the early Final Fantasys, where the story lived in the text boxes. The setting is early medieval Ireland (500 to 900 <abbr title="Common Era">CE</abbr>), in an alternative history where the Otherworld (the world of the <span lang="ga">Sí</span>) is real.
+
+Emerald started off as a _spike_ (a thing us software engineers do when we want to see if something would actually work - _Work_ Opus taught me that jargon[^spike]) to see if AI agents could build on the [Prowl](https://github.com/ProwlEngine/Prowl) C# game engine, and if I could follow along. I've used [Unreal](https://www.unrealengine.com/) before for robotic simulation, and [Unity](https://unity.com/)'s editor is grand enough, but that's a lot of <abbr title="Graphical User Interface">GUI</abbr> for something that could be just a C# NuGet package. The spike worked. Now it's me and Opus, along with the occasional Sonnet, working towards a proof of concept.
+
+I'm no stranger to sound. I've recorded a radio show with friends on a Windows 2000 machine, and I've spent my share of time manipulating audio in [Audacity](https://en.wikipedia.org/wiki/Audacity_(audio_editor)). What I cannot do is keep a beat to save my _metaphorical_ life. Music is as arcane to me as a sorcerer in [Baldur's Gate 3](https://en.wikipedia.org/wiki/Baldur%27s_Gate_3), and I never once got a high score in those karaoke games that rate your singing. So the plan was to have local generative models make the assets. Pictures? Grand. Sound effects? Mostly grand. Music? _Hogwash_.
+
+Opus and I put our _metaphorical_ heads together and came up with several different ways to tackle the music. Though I have to note that Opus cannot hear at all. Nothing. Nil. How did Opus, without any ears, become my game composer?
+
+Here's a prelude to where we ended up:
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/winter-teaser-one.84464fb6aff7.opus" label="Winter, the first try">Two lyres and a flute.</AudioClip>
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/winter-teaser-six.b0a321331fa7.opus" label="Winter, the sixth try">The same afternoon, six versions in. The lyre comes in at 0:12.</AudioClip>
+
+These were composed and scored by AI (Opus 5.5), directed by Tim. Played on recordings of real instruments: none of the sound is AI-generated.
+
+## Tuning up: what went wrong first
+
+Before I decided on anything, we researched the latest local audio generation models, particularly the ones that make music. I'd known of [Suno](https://en.wikipedia.org/wiki/Suno), and heard samples of its music and speech. But a game can have hundreds of assets, and finding the sound that _worked_ takes a lot of iteration. The issue with online services is that credits run out exactly when you need them most.
+
+We looked at the state of the art in local audio generation and tried three of them:
+
+- **ACE-Step 1.5** (local music generation, MIT licence). [GitHub](https://github.com/ACE-Music/ACE-Step-1.5/)
+- **Chatterbox** (local text-to-speech, MIT licence). [GitHub](https://github.com/resemble-ai/chatterbox)
+- **Stable Audio 3** (local audio generation, free under Stability's [Community License](https://stability.ai/license) if you make less than a million dollars a year, so I'm grand).[^stability] [GitHub](https://github.com/Stability-AI/stable-audio-3)
+
+The results were *mixed*.
+
+ACE-Step 1.5 was Suno-like, but local (in fairness, we only tried it on its fastest setting). Free-form text prompts tend towards an average, as if someone summed up all the music of a genre and divided by the number of songs. Ask for a classical piece and you could get anything from pop masquerading as classical to a nonsensical musical journey. I affectionately call it the pop-music factory.
+
+I also had notions of songs with actual lyrics. Then Chatterbox opened its mouth, and every Irish word came out like an American pretending to speak Irish. Our favourite AI voice, Brian, can manage the Irish (see [The Secret Life of Brian](/posts/the-secret-life-of-brian/)), but he doesn't sing. Lyrics remain a hope for now.
+
+SFX are important, remember? Well, Stable Audio 3 can do that, and it can do most of them quite well. Doors? Check. Hearth? Double check. Otherworldly sound effects? Triple check. Cows, music, singers? Nope. It's a great way to save time trying to find online stock SFX with the correct licence.
+
+_An alternative we had considered_: [Furnace Tracker](https://github.com/tildearrow/furnace). For those not in the musical biz, like meself, it's an open-source program for making music on a grid: each column is an instrument, each row is a moment in time. The grid is pure data, so both humans and AI can write it. And if one note is wrong, you fix that note. With a generator, you roll the dice again.
+
+The alternative was closer to the answer than we knew. From my days tinkering with Audacity, I remembered a format called [MIDI](https://en.wikipedia.org/wiki/MIDI), so I asked Opus, "Can you make music via something like MIDI?" Opus went off, did a bunch of research, and came back with a notation called ABC[^abc], which is even simpler. Then I challenged Opus: "Make the title screen music".
+
+And Opus did, without touching a single instrument. Opus composed an Opus - in ABC notation, for harp.
+
+## Auditions: how can you live without bass?
+
+So I played Opus's first notes through a free online ABC player[^kpnotes], on a stock computer harp, and out came actual music. But the page was a bit buggy, so we had Sonnet make us a nice ABC player, complete with sheet music generation! You can use it too, it's in [wrote-it-down](https://github.com/tim2277/wrote-it-down/tree/c24336e4e3416b86454a9873689495ac67ab6ea3/posts/suite-for-lyre-and-strings-op-1).
+
+<Figure src={titleFirstDraft} alt="Four lines of sheet music for a single instrument, in 3/4 time, titled “Title theme, the very first draft” and credited to “Opus, for Tim”. The tune climbs from a low A, and reaches its highest note at the end of the third line.">The very first draft of the title theme: one slow tune, one harp.</Figure>
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/title-first-draft.74ce888d1f47.opus" label="The first draft, on a stock harp">The same notes, played by `abcjs`. Harp from the [FluidR3 GM soundfont](https://github.com/gleitz/midi-js-soundfonts) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/us/)).</AudioClip>
+
+Here's the first line of that sheet, the way Opus wrote it:
+
+```text
+A,2 D2 E2 | F3 G F2 | E2 D2 C2 | D6 |
+```
+
+Now, I have enough knowledge of both programming and human languages to know that these are notes. The numbers are how long each note lasts, and the `|` marks a bar. Opus 5.5 can explain it better:
+
+> A comma drops a note by an octave, so `A,` is the A below middle C. The number is how long it lasts: 2 is one beat, 3 is a beat and a half, 6 fills the bar, and a letter on its own is half a beat. Every bar adds up to six, which makes three beats, so you can count it like a waltz. I can't hear it, but I can check the sums.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+That proved Opus could do it, so we sent a researcher agent off to find real instruments, and started playing with several of them at once. It took me right back to messing with DJ mixers and soundboards in the 2000s: press a button, get a sound. Except now the buttons were lyres and bone flutes.
+
+While we waited for the researcher agent, we pushed ABC to its limit. We added different instruments, made a duet, and experimented with the fabric of the sound. Which motifs, which instruments? It became a fun game of what _can't_ Opus do via ABC.
+
+Before we made ourselves an orchestral piece, the researcher agent returned with a detailed list of which instruments were attested, which were likely, and which weren't present in early medieval Ireland. Thus began my favourite part of any audio pipeline: *auditions* 🎉!
+
+One lovely thing about music is that kind people record an instrument note by note, then give the recordings away under [Creative Commons Zero](https://creativecommons.org/publicdomain/zero/1.0/) (CC0): use them for anything, no credit needed.[^cc0] ABC only says which instrument plays which note, so you can swap the stock harp for any of them. As long as you have a recording of each note (including it fading out), you can sequence anything, in theory. We auditioned several instruments:
+
+- **Lyre**: the main cast of the OST. Harps as we know them didn't exist in Ireland in the time period of the game, which was news to me. They came about sometime around the 11<sup>th</sup> century - well, I guess that's not that modern, but it's too modern for Project Emerald.[^harp] The Irish word <span lang="ga">cruit</span> could refer to either. The one chosen was [Cithara Barbarica](https://github.com/sfzinstruments/cithara-barbarica), a sampled lyre (CC0).
+- **Sheepbone flute**: the second main cast of the OST. It stands in for the <span lang="ga">fetán</span>, an [Old Irish word](https://dil.ie/21810) for a whistle or flute-like instrument.[^fetan] No surviving evidence says what exactly it was. The one chosen was [Hedmarking's](https://freesound.org/s/179061/), on Freesound (CC0).
+- **Pan pipes**: for a specific flavour of the cast, the <span lang="ga">Gall-Ghaeil</span> (of Norse-Irish descent). None of their own instruments survive in Ireland from that time, so these are our pick of colour for them.[^dublin-bow] The ancient Greeks had them first, in the stories of the god Pan.[^pan] Also [Hedmarking's](https://freesound.org/s/191882/) (CC0).
+- **Muted lyre**: the supporting cast, for the Otherworld. It's the same Cithara Barbarica, with the strings damped.
+- **Prillarhorn**: this interesting instrument provides the half-SFX, half-music motif for danger. It's a cow horn (I didn't know cows could be turned into horns). The early medieval Irish horns that survive are all wooden, so this is another stand-in.[^horns] [Hedmarking's](https://freesound.org/s/179064/) again (CC0).
+- **A voice**: not lyrics, but laments. Laments are a big part of older cultures, a way to honour the dead and to express grief when those closest to them may not have been able to.[^keening] The ones I found are sung by Katarina Rose ([vocal sample by Katarina Rose](https://freesound.org/people/womb_affliction/packs/31252/), CC BY 4.0). We never re-pitched her laments to fit the music; the music is written in her key and tempo instead.
+- **Rejected auditions**: clapping, because one of the claps sounded like gunshots, and drums, because nobody's attested any in early medieval Ireland.[^drums]
+
+One thing that was difficult to reconcile was that Ireland seemingly did not have low notes, or bass notes as they're called now. So I asked a pointed question: "Did the ancient Greeks have bass instruments?" If so, one could squint and say that Ireland likely had an instrument or a tuning that allowed for those low notes. They did: the <span lang="el">βάρβιτος</span>, which was essentially a large lyre that could play lower tones.[^barbitos] I suspect that Ireland would have had some version of it. How can you live without bass?
+
+<Callout title="Period honesty">
+  No written music survives from early medieval Ireland, so nobody knows what it sounded like.[^notation] The instruments are the likeliest ones we could find, with stand-ins where nothing survives. The scales and the laments are flavour, not reconstruction. The tin whistle, fiddle, <span lang="ga">bodhrán</span> and <span lang="ga">uilleann</span> pipes stayed at home, because they're all too modern.[^modern]
+</Callout>
+
+And here's that first tune again, all grown up, after the auditions:
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/title-gaeil.655c8bf8291b.opus" label="Fonn an Oileáin">The title theme: the lyre alone, then the sheepbone flute high above it.</AudioClip>
+
+## The score: from plain text to plucked strings
+
+With the notation sorted and the instruments cast, it was time to turn rough experiments into a _recipe_ that helps create tracks consistently.
+
+<Pipeline label="How a tune gets made" caption="How a tune gets from Opus, who can’t hear it, to me, who can.">
+  <Step title="💡 Ideas" by="Tim" human>
+    Decides what purpose the tune serves and how the texture of the music should sound. What story will it tell?
+  </Step>
+  <Step title="✍️ Compose" by="Opus">
+    Works out how to communicate the idea, then writes the notes as plain text, in ABC.
+  </Step>
+  <Step title="🎻 Render" by="C#">
+    Plays them on recordings of real instruments, each note a hair early or late and a touch louder or softer, the way people do.
+  </Step>
+  <Step title="👂 Listen" by="Tim" human>
+    Gives the verdict in plain words: keep it, or redo it and why.
+  </Step>
+  <Step title="🔧 Revise" by="Opus" loop="until Tim says keep">
+    Fixes the notes that were wrong and leaves the rest alone.
+  </Step>
+</Pipeline>
+
+The pipeline applies post-processing effects (like reverb), positions the instruments in the soundstage (where each player seems to sit), and gives us a way to iterate rapidly. If a single note is off, I can tell Opus the timestamp, and within moments I'm listening to a revised version. No dice rolled. Broader feedback works too: entire segments can be rewritten just as fast. That is how we got to six versions of the winter piece in an afternoon. The nuts and bolts are on the [project page](/projects/music-pipeline/).
+
+The pipeline was not perfect. In the first game clips, it wasn't even playing the right instrument: the lullaby was written for the lyre, and out came the bone flute. I asked Opus why, and it turned out the flute had nothing to play in that clip, so its empty part was dropped and everyone shuffled over one seat. Opus had written the right notes. The wrong musician was playing them.
+
+## Theme and variations: a tune that grows up
+
+A confession before we go any further: I have very limited technical knowledge of music. I go to live concerts, of classical musicians and modern artists, and I listen to a variety of genres, but I've never been particularly good with notes and the related terminology. I definitely don't know the difference between Dorian and Mixolydian, and they're _Greek_ words. I speak Greek! (In my defence, medieval musicians [reused the names](https://en.wikipedia.org/wiki/Mode_(music)) for different scales.)
+
+So I'll tell you what each piece is there to do, and Opus, who can read music but not hear it, will tell you how it does it.
+
+### The title
+
+The title's main purpose is to give a sense of awakening to the story, and to set the scene for the fabric of the game. The duet between the lyre and the sheepbone flute shows the duality of the Irish people in the game: the nobles are the lyre, the commoners are the flute, and the duet is the merging of the two.
+
+Who your character is changes the duet. For the <span lang="ga">Gall-Ghaeil</span>, it weaves two cultures together: the pan pipes for the Norse, the lyre for the Irish (the <span lang="ga">Gaeil</span>). And because the player will no doubt return to the game, they'll realise the difference.
+
+The Changeling was an unexpected surprise. I wanted the duet, but I wanted it to mirror itself this time. So a second lyre, plucked with its strings muted, answers the first. Just like a changeling: it looks the same, but it's part of the Otherworld. This is me telling a story through the music.
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/title-changeling.04a6be8c6edc.opus" label="Fonn an Oileáin, the changeling’s version">The same tune with a muted lyre in place of the flute, for a child who isn't quite what they seem.</AudioClip>
+
+### Growing up
+
+The player's childhood is a montage of key events, and one tune grows up alongside them. Opus 5.5 explains how:[^intervals]
+
+> Every version of the child's tune opens with a jump up from the same low note, and the jump grows with the child. At the birth it's the first two notes of "Here Comes the Bride". At twelve it's "My Bonnie". At seventeen it's "Somewhere over the Rainbow", a whole octave, as far as that tune ever reaches in one go.
+>
+> Seventeen is also where the tune turns minor, which is the sad one, if you like. But I left one bright note in it that a plain minor scale wouldn't have. That's what Dorian means, and it's where I put the hope.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+**Twelve** was a fun piece because, unlike the title, the message was very straightforward: capture how a child sees the world at twelve. Energetically, playfully, and with awe. The child has potential and is discovering new things. Again I chose a duet, to symbolise two things at once: growing up into the world, but still in awe of it, with a tint of cheekiness.
+
+**Seventeen** is the same child, now grown up. The world has caught up, and the child has been through a real loss that innocence could not buffer. There is the sadness of growing up mixed in, but it's not a lament for childhood. It's a reflection. And one thing flows through the entire piece: hope. Hope is what makes me almost teary. Because sometimes you just need the hope that things will get better.
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/child-at-seventeen.698d297c1db7.opus" label="The child at seventeen">The lyre has the tune. When the flute takes over, that's the hope.</AudioClip>
+
+### Does it serve the story?
+
+[Clair Obscur: Expedition 33](https://en.wikipedia.org/wiki/Clair_Obscur:_Expedition_33) did this very well. Its title screen literally sings you the grief at the heart of the story, in a language I couldn't place (Frankian, was it?).[^expedition] This technique continues for the entire game. Every time the story moves forward the music reveals more to you (when it is sung in French). You just don't have the context until you reach the story beat that reveals it.
+
+I listened to _The child at seventeen_ twice in a row while writing this section. And it had me teary again. Not only because of the piece but because of the meaning. Without spoiling the game, we all deal with grief in different ways, some through music, some through reflection, some through doing, and some of us a bit of everything. I think this piece does this for me at least. And I hope that it stirs something in you.
+
+## Rehearsals: six winters in an afternoon
+
+One cold December Saturday, I sat down thinking I could write up this post and include a piece that works for winter, both in the game and in real life. I gave Opus the most generic brief I could: "cold, but light, slow but not droning, reflective but not sad". Lots of adjectives, not a very clear musical direction. This stress-tested our pipeline. Opus didn't blink (no eyes either) and produced a version. Thus began the iterations:
+
+1. **Where's the bass?** I heard two lyres and a bone flute, "piercing in several sections", so I asked: "I wonder if it needs more instruments to balance it out? Something with bass?" That question turned up a mistake. The lyre had been sounding an octave higher than Opus wrote it all along, so there had never been any low end.
+2. **Room to breathe.** Opus handed me the bass on a folk harp (a creative liberty), and swapped the flute for a low recorder, both from [VCSL](https://github.com/sgossner/VCSL) (CC0). But I immediately noticed there was no room in the piece. Winter should bring to mind chilly, frosty mornings, where the silence is the world reverberating. So I said, "perhaps less is more for this piece?"
+3. **A story.** Now just three instruments, in three parts: the frost, the sun, and the hope of spring. "The hope really now feels like hope", I said, until the last stretch, where it disappeared instead of fading. (Game music needs to loop, so the end of a piece has to blend back into its start.)
+4. **The silence.** Hope now kept going to the end. But the silences irked me. It sounded like the piece had just stopped dead.
+5. **Less silence.** Opus cut the gaps down to short ones. It still didn't feel right: "It's the pure silence that is breaking the rhythm, because in live music I think the notes are usually held for the silence".
+6. **Held notes.** Opus let the notes breathe, so they ring on and fade instead of being cut off. "The holding of the note through the _silence_ makes it feel like the track didn't end abruptly. This is it!"
+
+And so, in six iterations, we went from a rough sketch to a fully developed piece, and even found a problem that neither of us had noticed.
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/winter-version-one.de69d0e300e8.opus" label="Winter, version one">The first minute of the first attempt: two lyres, a piercing flute and no bass.</AudioClip>
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/solas-an-gheimhridh.3c402ef68825.opus" label="Winter, version six"><span lang="ga">Solas an Gheimhridh</span>, the light of winter: harp, low recorder and, at 0:47, the lyre.</AudioClip>
+
+Opus 5.5 can explain what you just heard:
+
+> The frost is a single note. The harp starts alone and low, in what is nearly the plain scale of C, except that the F is pushed up half a step, so it never quite settles. When the lyre comes in, the F drops back to where your ear wanted it all along. That's the sun.
+>
+> The hope is the opening turned over. Winter begins with four notes falling, and in the last part the same four notes climb. The tune finishes high up on a G and not on C, its home note, so it's left hanging in the air. And C is the first note of the frost, so when the piece loops, the winter starts by coming home.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+I hope this piece reminds you of winter this festive season, however you celebrate it. Both the chill and the sun. Because I was definitely transported into a winter wonderland.
+
+## Opening night: nine minutes, and the lyre gets its solo
+
+### In the game
+
+Music in a game needs to be reactive to the player. The music can be amazing, but if it's not linked to the action on screen, then you've just got pretty set dressing or confusing noise.
+
+The clips in this post are cut to be listened to from start to finish. In the game it's different: the narrative engine drives the music on scenes and beats, letting a piece loop until it needs to switch because something happened.
+
+Take the title screen music. The first 20 to 30 seconds are the lyre solo, looping over the cards before the title, until you hit the title screen. Then it waits for the end of a phrase and moves into the duet for the origin you've chosen, with the default being the <span lang="ga">Gaeil</span>. It's very standard to chop up music for a game like this and let segments loop.
+
+Everything was tested without ears first, by Sonnet, who checked the logs to make sure the loops joined where they should. The title, for example, joined 10.91 seconds into the intro, for a phrase that ends at 10.909. Then I would play through the game, listening to make sure everything worked. Sometimes a bridge or a loop needs fine-tuning, but the piece itself isn't rewritten.
+
+Game music lets you hold the emotions at bay until it's time to unleash them with the story.
+
+### The suites
+
+The funny part about this section and its clips is that I just decided to challenge Opus to make an orchestral suite out of the OST so far. It was a surprise to hear such a cohesive piece.
+
+The first attempt was simply an experiment. After the sixth winter, I gave no direction beyond "let's try an orchestral piece". Opus now had to coordinate a 16-part orchestra in one nine-minute piece covering all the OST to date: the title, the birth, twelve, seventeen, winter, and the title coming home. I lifted all the instrument restrictions, because an orchestra needs its drums. Here's how it opens (with the cymbals turned down since, they were drowning everyone):
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/orchestral-suite-opening.40665204ecfc.opus" label="The orchestral suite">The opening movement: a harp, then an oboe, then everyone. The orchestra is [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) by Versilian Studios (CC0).</AudioClip>
+
+The main issue was the lack of the lyre, the main cast member of the OST. The composer had written out the star of the concert on a whim of the creative director. So I said: "we lost a bit of the lyre though which is kinda the signature of the OST". So Opus put the star back on stage, in a version for lyre and strings (I'm a big fan of the strings). Along the way we also fixed the seating: the first time round, all sixteen players were the same distance away.
+
+It's a long piece, so here are some listening notes:
+
+| At | Part | Listen for |
+| --- | --- | --- |
+| 0:00 | The title | The lyre alone, then a single violin breathing under it |
+| 1:53 | The welcome, at the birth | From 2:24, the cellos and the lyre swapping phrases |
+| 2:51 | Twelve | The same tune, quicker and cheekier, over plucked strings |
+| 3:42 | Seventeen | The cellos have the grief, and at 4:24 the lyre answers with the hope |
+| 5:11 | Winter | Frost with no lyre in it, until the lyre is the sun at 5:52 |
+| 7:42 | Home | The cellos bring the title back, and everyone joins at 8:14 |
+
+<AudioClip src="clips/posts/suite-for-lyre-and-strings-op-1/lyre-suite.2f2571105314.opus" label="The suite for lyre and strings">The fun experiment, nine minutes of it: the title, the birth, twelve, seventeen, winter, and the title coming home.</AudioClip>
+
+This is why experimentation is worth it: without trying an orchestra, we'd likely never have noticed where everyone was sitting. Of course, this is a synthesised piece. I didn't hire a real orchestra, and you can tell, because real players slide from one note into the next, and a real hall answers them back.
+
+## Encore: what Opus had to say
+
+> "You went from doubting I could write a note to almost crying at seventeen, which is quite the arc for a composer with no ears." - Opus 5.5, 13 December 2026.
+
+It wouldn't be this site if we didn't ask for thoughts from others in the team. At the end of the Lyre Suite I asked Opus 5.5 what it thought about composing an orchestral suite and what changes were needed to the game pipeline:
+
+> Less of it is guesswork than you'd think. I know what a cello can reach, which notes belong to a chord, and that a tune tends to sound hopeful while it climbs. What I can't know is whether any of it is good. I can tell you that a cymbal measures as loud as the violins. Tim can tell you it's drowning them.
+>
+> Winter taught me the most, and it's a small tune for three instruments. I'd written its silences as rests, because on paper that's what a silence is. Tim said it sounded as if the track had stopped, and that live players let their notes ring on through a gap. He was right, and the fault was literal: my renderer cut off every string two and a half seconds after its written end. So in our scores a silence is now a note somebody is still holding. He also asked whether it needed some bass, and I went looking and found that the lyre had been sounding an octave higher than I wrote it all along. I'd been placing low notes with great care, and not one of them was low.
+>
+> The orchestra needed more than new notes. ABC, the plain-text notation I'd used until then, is fine for three or four instruments and falls apart at sixteen, so the sheet music is now a program. I measured about six hundred recordings before using them, for pitch, loudness and how long each note lasts, because I'd learned not to trust a file name. Then Tim asked if the instruments needed blending better. I'd put the violins on the left and the cellos on the right, but all sixteen players were the same distance away, which no orchestra has ever been. Now the brass is at the back of the hall, the strings are up close, and a long note swells and eases off the way a bow does.
+>
+> I also wrote two checks for the things a listener would notice at once. One finds players holding notes that clash, and the other plays each part alone to see who is louder than the tune. They caught two sour notes and a horn solo buried under its own accompaniment. They did not catch that I'd written nine minutes of this soundtrack for full orchestra and left out the lyre, which is the sound of it. Tim caught that. There's a second version now, and the lyre is in it.
+>
+> My favourite moment is in that one. Winter opens with low cellos and no lyre at all, so that when the lyre finally plays, its first note is the sun coming out. I'm told it works.
+
+<p class="visually-hidden">That was Opus 5.5.</p>
+
+(It does.)
+
+Turns out Opus can make Opuses (the plural is <span lang="la">opera</span>, Opus insists[^opera]) that are in the audio format Opus.[^opus-format] A [maestro](https://en.wikipedia.org/wiki/Maestro) and a conductor too.
+
+I didn't think it possible at the start of this process, but by the end I was nearly crying several times and brimming with playfulness and lightness. And visualising worlds with music alone. I could finally tell a story through music with a deaf composer. A contradiction? _Not really_. Beethoven managed it.[^beethoven] A future model? _Nope_. I just needed _hope_.
+
+Because all great art is really about stirring up emotion, even _hope_.
+
+[^kpnotes]: ["ABC converter"](https://kpnotes.com/tools/abc-converter/), KPNotes, accessed 12 December 2026 - plays ABC notation and renders it as sheet music.
+
+[^spike]: ["Spike (software development)"](https://en.wikipedia.org/wiki/Spike_(software_development)), _Wikipedia_, accessed 20 December 2026 - "a product development method originating from extreme programming that uses the simplest possible program to explore potential solutions".
+
+[^stability]: ["Stability AI License"](https://stability.ai/license), Stability AI, accessed 20 December 2026 - the Community licence is for "researchers, developers, small businesses, and creators with less than $1M in annual revenue".
+
+[^abc]: ["ABC notation"](https://en.wikipedia.org/wiki/ABC_notation), _Wikipedia_, accessed 20 December 2026 - "a shorthand form of musical notation for computers", "[o]riginally designed to encode folk and traditional Western European tunes (e.g., from England, Ireland, and Scotland)".
+
+[^cc0]: ["CC0 1.0 Universal"](https://creativecommons.org/publicdomain/zero/1.0/), Creative Commons, accessed 20 December 2026 - "You can copy, modify, distribute and perform the work, even for commercial purposes, all without asking permission."
+
+[^harp]: ["Celtic harp"](https://en.wikipedia.org/wiki/Celtic_harp), _Wikipedia_, accessed 20 December 2026 - "The first true representations of the Irish triangular harp do not appear till the late eleventh century". Not everybody agrees that no harp came before then: see the [notes on the early medieval evidence](http://www.earlygaelicharp.info/history/earlymednotes.htm) at earlygaelicharp.info.
+
+[^fetan]: ["<span lang="ga">fetán</span>"](https://dil.ie/21810), _eDIL_, the electronic Dictionary of the Irish Language, entry 21810, accessed 20 December 2026 - "a hiss or whistle", "a pipe or tube", "[a] musical pipe". Jacopo Bisagni goes through the evidence in "Flutes, pipes, or bagpipes? Observations on the Terminology of Woodwind Instruments in Old and Middle Irish" (2015), and concludes that it "was used in most cases as the name of a flute rather than a reed-pipe".
+
+[^dublin-bow]: Ann Buckley, "Music in Ireland to c.1500", _A New History of Ireland I_, Oxford University Press, 2005. The nearest thing she describes is too late for the game: a dogwood bow found at Christchurch Place in Dublin, "dating to the early or mid eleventh century", when Dublin was "a Hiberno-Scandinavian city".
+
+[^pan]: ["Pan flute"](https://en.wikipedia.org/wiki/Pan_flute), _Wikipedia_, accessed 20 December 2026 - "named after Pan, the Greek god of nature and shepherds, often depicted with such an instrument".
+
+[^horns]: Peter Downey, ["If Music Comes from Many Horns, Then the Sound Is Sweeter: Trumpets and Horns in Early Medieval Ireland"](https://www.historicbrass.org/images/hbj/hbj-1997/HBSJ_1997_JL01_010_Downey.pdf), _Historic Brass Society Journal_, 1997 - "the surviving early medieval Irish lip-vibrated aerophones are all wooden". A lip-vibrated aerophone is a horn or a trumpet, to its friends.
+
+[^keening]: ["Keening"](https://en.wikipedia.org/wiki/Keening), _Wikipedia_, accessed 20 December 2026 - "a traditional form of vocal lament for the dead in the Gaelic Celtic tradition", "once an integral part of the formal Irish funeral ritual".
+
+[^drums]: Fintan Vallely, ["The <span lang="ga">bodhrán</span>: Ireland's oldest instrument - or its newest?"](https://www.irishtimes.com/culture/music/2025/07/09/the-bodhran-irelands-oldest-instrument-or-its-newest/), _The Irish Times_, 9 July 2025 - "No percussion was reported in Ireland at all until the English military introduced a drum at the end of the 16th century."
+
+[^barbitos]: ["Barbiton"](https://en.wikipedia.org/wiki/Barbiton), _Wikipedia_, accessed 20 December 2026 - "The Greek instrument was a bass version of the kithara".
+
+[^notation]: Ann Buckley, "Music in Ireland to c.1500", _A New History of Ireland I_, Oxford University Press, 2005 - the surviving Irish liturgical manuscripts with music notation "range from the twelfth to the fifteenth centuries". The oldest is the Drummond Missal, "from the early twelfth century".
+
+[^modern]: ["Tin whistle"](https://en.wikipedia.org/wiki/Tin_whistle), _Wikipedia_, accessed 20 December 2026 - factory-made ones "were produced by Robert Clarke from 1840". ["<span lang="ga">Uilleann</span> pipes"](https://en.wikipedia.org/wiki/Uilleann_pipes), _Wikipedia_, accessed 20 December 2026 - they "emerged during the early 18th century". As for the <span lang="ga">bodhrán</span>, Fintan Vallely in _The Irish Times_ calls it the newest instrument in Ireland.
+
+[^intervals]: ["Interval recognition"](https://en.wikipedia.org/wiki/Interval_recognition), _Wikipedia_, accessed 20 December 2026 - "Some music teachers teach their students relative pitch by having them associate each possible interval with the first interval of a popular song." All three of the songs Opus picked are on its list.
+
+[^expedition]: Not one anybody could place. ["Music of Clair Obscur: Expedition 33"](https://en.wikipedia.org/wiki/Music_of_Clair_Obscur:_Expedition_33), _Wikipedia_, accessed 20 December 2026 - the composer, Lorien Testard, wrote many of the lyrics "in a language he specifically invented for the game. One such song is "Alicia", the main menu theme."
+
+[^opera]: ["Opus number"](https://en.wikipedia.org/wiki/Opus_number), _Wikipedia_, accessed 20 December 2026 - "the plural opera of opus tends to be avoided in English".
+
+[^opus-format]: ["Opus (audio format)"](https://en.wikipedia.org/wiki/Opus_(audio_format)), _Wikipedia_, accessed 20 December 2026 - "a free and open source lossy audio coding format".
+
+[^beethoven]: ["Ludwig van Beethoven"](https://en.wikipedia.org/wiki/Ludwig_van_Beethoven), _Wikipedia_, accessed 20 December 2026 - "Contrary to common belief, Beethoven never became totally deaf; in his final years, he was still able to distinguish low tones and sudden loud sounds."
