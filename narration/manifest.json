@@ -115,5 +115,14 @@
     "recorded": "2026-12-20",
     "transition": "key-press",
     "sidecar": "43a960ece6aa73cbddd7be0d3e3ed95648cd05da46dcfb327bfa117f76604396"
+  },
+  "projects/mods": {
+    "file": "projects/mods.bfb8844b0c12.opus",
+    "seconds": 1124,
+    "bytes": 4207577,
+    "voice": "Brian",
+    "recorded": "2026-12-24",
+    "transition": "key-press",
+    "sidecar": "d72ce63beb49e55fc3a3917e2a96918395d25aefbfa2ec4998a9eb3547af7042"
   }
 }

@@ -1,0 +1,260 @@
+# Narration for src/content/projects/mods.mdx. A header line per segment, then its SSML on one line.
+# "@ 012 p gap=1200" overrides the silence before a segment, in milliseconds. "sting=<name>" plays a registered effect before it.
+# "speaker Tim <voice> [lang=en-GB] [pitch=+1%] [rate=+25%]" voices a <Turn by="Tim">. No lang= means no tag. A turn by the reader needs none.
+# node scripts/narration/narrate.mjs check projects/mods
+voice en-US-BrianMultilingualNeural
+lang en-IE
+pitch -1.5%
+recorded 2026-12-24
+
+@ 001 intro
+Welcome to Tim writes about dev.<break time="400ms"/> I'm Brian, an AI voice,<break time="150ms"/> and Tim has asked me to read you the project page,<break time="200ms"/> Claude Code mods.<break time="500ms"/> I skip the code and the footnotes, so for those,<break time="150ms"/> check the project page, or the public <phoneme alphabet="ipa" ph="ɡɪt">Git</phoneme> repository.
+
+@ 002 p
+’Twas the season for gifting when work Opus gave personal Opus two gifts of mods. You can learn all about them in the post, including how I didn't know mods had been in Claude Code for weeks.
+
+@ 003 p
+This page is the technical side: how each one is put together, the traps that shaped them, and a changelog, since mods turn out to be the kind of thing you keep fiddling with. The code is on wrote-it-down, <sub alias="M I T">MIT</sub>, apart from the third-party bits, which keep their own licences.
+
+@ 004 h
+The stack, briefly.
+
+@ 005 tr
+Host. Built with Claude Code mods, built and tested on <sub alias="two point one point three three two">2.1.332</sub> in Windows Terminal.
+
+@ 006 tr
+Language. Built with TypeScript, loaded by Claude Code itself: no Node, no bundler, no build step.
+
+@ 007 tr
+Spelling. Built with <sub alias="N spell">nspell</sub> <sub alias="two point one point five">2.1.5</sub>, converted by hand to <sub alias="E S">ES</sub> modules.
+
+@ 008 tr
+Dictionaries. Built with Hunspell: <sub alias="Spell Checker Oriented Word Lists, SCOWL,">SCOWL</sub> <sub alias="E N, G B, I S E">en_GB-ise</sub>, GaelSpell <sub alias="G A, I E">ga_IE</sub>, LibreOffice <sub alias="E L, G R">el_GR</sub>, plus a tech list built from <sub alias="C spell dicts">cspell-dicts</sub>.
+
+@ 009 tr
+Grammar. Built with Harper <sub alias="three point two">3.2.0</sub>, compiled to WebAssembly, British dialect.
+
+@ 010 tr
+Drawing. Built with the mods API's own <sub alias="box">Box</sub>, <sub alias="text">Text</sub>, <sub alias="button">Button</sub> and <sub alias="markdown">Markdown</sub>.
+
+@ 011 tr
+Setup. Built with <sub alias="setup dot P S one">setup.ps1</sub> or <sub alias="setup dot S H">setup.sh</sub>, pinned versions, <sub alias="shah two five six">SHA-256</sub> checked.
+
+@ 012 p
+A mod is an ordinary <phoneme alphabet="ipa" ph="ˈplʌɡɪn">plugin</phoneme> whose <sub alias="hooks slash hooks dot JSON">hooks/hooks.json</sub> points at a module, and the module registers handlers on Claude Code's events: a keystroke in the prompt, a message about to be drawn, a slash command. Both of these are one <sub alias="register dot T S X">register.tsx</sub> each, with <lang xml:lang="ga-IE">litriú</lang> splitting its checking out into two more files.
+
+@ 013 h
+<lang xml:lang="ga-IE">Litriú</lang>.
+
+@ 014 p
+<lang xml:lang="ga-IE">Litriú</lang> teaches Claude Code's prompt box what the craic is.
+
+@ 015 p
+<lang xml:lang="ga-IE">Litriú</lang> underlines misspellings in the prompt as you type, red for spelling and violet for grammar, and lists them in a band above the prompt: up to three fixes per word, a <prosody rate="-4%" pitch="+0.75%">Fix all</prosody>, and <sub alias="plus keep">+ keep</sub> to add a word to your own dictionary. <sub alias="slash spell add">/spell-add</sub> and <sub alias="slash spell remove">/spell-remove</sub> do the same from the keyboard, and each grammar rule has a mute button, undone with <sub alias="slash grammar unmute">/grammar-unmute</sub>.
+
+@ 016 h
+Three languages, two alphabets.
+
+@ 017 p
+English is <sub alias="scowl's">SCOWL's</sub> <sub alias="E N, G B, I S E">en_GB-ise</sub>, standing in for Irish English, since there's no <sub alias="E N, I E">en_IE</sub> dictionary to be had. On top of it sits <sub alias="hiberno dot dic">hiberno.dic</sub>, 143 words of my own: craic, eejit, culchie, ye, yer, yous, and the rest.
+
+@ 018 p
+Irish is the awkward one. Greek announces itself by its script, so <lang xml:lang="ga-IE">litriú</lang> knows a Greek word when it sees one and only loads the dictionary the first time one turns up <prosody pitch="-0.75%" rate="+4%"><sub alias="eight hundred and forty milliseconds">840 ms</sub> and <sub alias="a hundred and fifty megabytes">150 MB</sub>, for a language I type now and then</prosody>. Irish shares the Latin alphabet with English, so nothing in a word says which language it's in. Both dictionaries answer for every Latin word, and a word passes if either knows it. Irish loads behind English at every start <prosody pitch="-0.75%" rate="+4%"><sub alias="six hundred milliseconds">600 ms</sub>, <sub alias="eighty megabytes">80 MB</sub></prosody>, and until it lands an Irish word is simply flagged.
+
+@ 019 p
+Suggestions get the same split: English leads, since it's mostly what I type, but Irish keeps the last of the three places when it has anything, or an Irish word one letter out would never get a look in past a full row of English. Japanese and Chinese are skipped outright, because a language with no spaces arrives as one long token that no Hunspell dictionary can split.
+
+@ 020 h
+What counts as a word.
+
+@ 021 p
+Most of what goes into a Claude Code prompt isn't prose, so most of the checker is deciding what to leave alone:
+
+@ 022 li
+Code spans and fenced blocks are blanked out, including a fence still open while you type, or every line of half-written code would light up.
+
+@ 023 li
+Paths, <sub alias="U R Ls">URLs</sub>, <sub alias="at mentions">@mentions</sub> and numbers fail the word pattern and are skipped.
+
+@ 024 li
+Anything capitalised past its first letter is an identifier, not a word: iPhone, <sub alias="N spell">NSpell</sub>, <sub alias="to do">TODO</sub>.
+
+@ 025 li
+Each half of a hyphenated word is checked on its own.
+
+@ 026 li
+The word under the cursor isn't checked until you leave it, since it isn't finished.
+
+@ 027 p
+<lang xml:lang="ga-IE">Litriú</lang> also adds its fixes to Claude Code's autocomplete list, and that works the other way round, on the word you're still typing. While <sub alias="S C R O L">scrol</sub> could still become <sub alias="scroll, with two Ls,">scroll</sub> it says nothing; at <sub alias="S C R O L I">scroli</sub> it speaks up. Every accepted form sits in a sorted list, so "could this still become a word?" is a binary search, and Greek's 828,000 forms take about a second to sort, once.
+
+@ 028 h
+Suggestions that know which side of the Atlantic they're on.
+
+@ 029 p
+<sub alias="N spell">nspell</sub> has its own suggestion search, and in English it ranks "ten" ahead of "the" for <sub alias="T E H">teh</sub>. So <lang xml:lang="ga-IE">litriú</lang> runs its own first, cheapest mistakes first: an American spelling, two letters swapped, the dictionary's own replacement pairs, then a letter extra, wrong or missing. <sub alias="N spell">nspell</sub> only fills whatever places are left.
+
+@ 030 p
+The American swaps go first for a reason. <sub alias="color, with no U,">color</sub> is one letter from "colon" and one letter from <sub alias="colour, with one">colour</sub>, and Fix all takes the first suggestion, so the order decides whether you get the right word<break time="150ms"/> <phoneme alphabet="ipa" ph="ɔːɹ">or</phoneme> punctuation.
+
+@ 031 h
+Grammar.
+
+@ 032 p
+Harper checks grammar on top, as WebAssembly: <sub alias="twenty megabytes">20 MB</sub> of it, compiled at session start with the mods API's <sub alias="dollar dot wazzem dot compile">$.wasm.compile</sub> and never waited on, so the prompt is ready before the grammar is. Its own spellchecker is switched off, since it knows five Englishes, from American to Indian, but not Irish, and would offer "crack" for craic. Spelling is <sub alias="N spell's">nspell's</sub> job.
+
+@ 033 p
+Getting Harper into a mod took some surgery on its JavaScript glue, all of it listed in <sub alias="third party dot M D">THIRD_PARTY.md</sub>:
+
+@ 034 li
+The loader went. It's built on a dynamic <sub alias="import">import()</sub>, and a hooks module refuses to load a file containing one.
+
+@ 035 li
+Stand-ins for console and performance. A hooks module has no console, and the binary calls <sub alias="console dot log">console.log</sub> the first time anything goes wrong.
+
+@ 036 li
+Every object freed by hand. There's no <sub alias="finalization registry">FinalizationRegistry</sub> in a hooks module, so anything Harper hands back and nobody frees stays in WebAssembly memory for the rest of the session.
+
+@ 037 p
+Harper reads Irish as English too, and badly: "an" before <lang xml:lang="ga-IE">bhfuil</lang> is an article to it, and <lang xml:lang="ga-IE">i</lang> before <lang xml:lang="ga-IE">nGaeilge</lang> a pronoun. So any grammar slip touching or just before an Irish-only word is dropped. Fix all stays spelling only, because a grammar rule's first suggestion is a guess far more often than a spelling fix is.
+
+@ 038 h
+The tech list.
+
+@ 039 p
+New in the December update. Claude Code prompts are full of words no English dictionary has heard of, so <sub alias="setup dot P S one">setup.ps1</sub> now builds a tech word list from <sub alias="C spell's">cspell's</sub> dictionaries <prosody pitch="-0.75%" rate="+4%">software terms, <phoneme alphabet="ipa" ph="ɡɪt">git</phoneme>, PowerShell, <sub alias="dot net">.NET</sub>, TypeScript, Node and company names</prosody>. It's built rather than copied, because <sub alias="C spell's">cspell's</sub> lists are generous in ways that hide typos. Thrown out on the way:
+
+@ 040 li
+every American spelling, so <sub alias="colorful, with no U,">colorful</sub> can't sneak back in through the tech list.
+
+@ 041 li
+every known misspelling from <sub alias="C spell's">cspell's</sub> corrections list and <sub alias="crate C I's">crate-ci's</sub> typos list.
+
+@ 042 li
+every word <sub alias="scowl">SCOWL</sub> already knows, and everything under three letters, which is where <sub alias="F O">fo</sub>, <sub alias="O T">ot</sub> and <sub alias="S I">si</sub> live.
+
+@ 043 li
+every one-letter slip of a short English word, and stuttered first and last letters <prosody pitch="-0.75%" rate="+4%"><sub alias="mistakes with two Ms">mmistakes</sub>, <sub alias="appointed with two Ds at the end">appointedd</sub></prosody>.
+
+@ 044 p
+What's left is 5,189 words. <sub alias="C spell's">cspell's</sub> <sub alias="N P M">npm</sub> dictionary is left out entirely: its package names include lorem-ipsum spam, and a Latin <sub alias="oon day">unde</sub> in the dictionary hides a typo of "under".
+
+@ 045 p
+Beside it is <sub alias="english extra dot dic">english-extra.dic</sub>, kept by hand, for words that are real English and in no <sub alias="scowl">SCOWL</sub> list small enough to trust: relitigate, bikeshedding, dogfooding, upskilling, agentic. Both lists are optional, so a clone without them loses only their words.
+
+@ 046 h
+Traps.
+
+@ 047 li
+Never call <sub alias="dot dictionary">.dictionary()</sub> twice on English. It recompiles <sub alias="scowl's">SCOWL's</sub> compound rules from what are by then regular expressions, and the empty pattern left behind passes every word, typos included.<break time="500ms"/> For one glorious moment,<break time="250ms"/> I could spell.<break time="500ms"/> The extra lists go in with <sub alias="dot personal">.personal()</sub> instead.
+
+@ 048 li
+<sub alias="dollar dot F S dot read">$.fs.read</sub> refuses anything over <sub alias="four mebibytes">4 MiB</sub> in one go. Greek is about <sub alias="nineteen megabytes">19 MB</sub> once it's <sub alias="U T F eight">UTF-8</sub>, so the setup script splits it into six files at line boundaries, and Claude Code gets a breather between them.
+
+@ 049 li
+Greek arrives in <sub alias="I S O eighty-eight fifty-nine, part seven">ISO 8859-7</sub>, and <sub alias="dollar dot F S dot read">$.fs.read</sub> decodes as <sub alias="U T F eight">UTF-8</sub>, so the setup script re-encodes it and rewrites the affix file's <sub alias="set">SET</sub> line to match.
+
+@ 050 h
+<lang xml:lang="ga-IE">Comhrá</lang>.
+
+@ 051 p
+<lang xml:lang="ga-IE">Comhrá</lang> gives Claude Code a glow-up: outlined chat bubbles, and actual speaker headers with timestamps. Months of cutting-edge AI,<break time="250ms"/> and I've turned it into a messaging app.
+
+@ 052 p
+<lang xml:lang="ga-IE">Comhrá</lang> puts your messages in a bubble on the right and Claude's on the left, with the name and the time set into the top border. Tool rows get a glyph in the gutter <prosody pitch="-0.75%" rate="+4%"><sub alias="plus or minus">±</sub> for an edit, <sub alias="an angle bracket">›</sub> for a read or a search, <sub alias="a times sign">×</sub> for an error</prosody>, and summaries are dimmed and say they're summaries, so one can never pass for the words the model actually wrote. The name on your bubbles comes from <sub alias="slash config">/config</sub>.
+
+@ 053 h
+Bubbles.
+
+@ 054 p
+The bubble is a <sub alias="markdown">Markdown</sub> element inside a round-bordered <sub alias="box">Box</sub>, so a reply keeps its formatting. The title is the fiddly bit. Drawn as a child of the box, it was painted first and the border drew straight over it, so it's a sibling drawn after the box, positioned onto the top border. The desktop app has no border row to paint on and no column count to size by, so there the title is a plain first line and the app sizes the bubble itself.
+
+@ 055 p
+A bubble is as wide as its longest line plus the border, up to three quarters of the terminal for your messages and nine tenths for Claude's.
+
+@ 056 h
+Times, without timestamps.
+
+@ 057 p
+The messages <lang xml:lang="ga-IE">comhrá</lang> draws carry neither an id nor a timestamp, so it keeps its own: the time is stored against the message's text when you submit it. A reply is harder, since its text is still arriving when it's first drawn, so a reply is matched by its first 40 characters. A reply drawn outside a turn is history being redrawn, after a reload perhaps, and gets no time at all rather than the wrong one.
+
+@ 058 p
+Each reply gets a verb as well: Opus says, reckons, answers, adds, offers, figures, observes, weighs in, puts it or replies. The verb is picked by hashing the reply's opening, so a redraw never changes its mind.<break time="400ms"/> Some set dressing.
+
+@ 059 h
+Tables, pastes and copying.
+
+@ 060 p
+New in the December update. Work Opus's gift went home to my Opus, which rebuilt it, and then the rebuilt version went back to work, where work Opus started using it. That's where I found the three faults below. Work Opus confirmed the first and the third were bugs and worked out why, the second turned up when I pasted its bug report in, and the fixes came back here to my Opus. <break time="300ms"/> A cycle of gifting,<break time="250ms"/> now with bug reports.
+
+@ 061 p
+Wide tables. A Markdown table in a bubble broke up whenever the terminal was narrow enough to squeeze it: every row ran past the bubble's edge and wrapped onto the next line in pieces. The cause is that the mods API's <sub alias="markdown">Markdown</sub> element sizes a table to the terminal, not to the box it sits in, and takes no width to say otherwise. So a bubble with a table in it goes full width with no padding, and the border's two cells fit in the margin the table already leaves. A line counts as a table rule when it has a pipe and every cell is dashes with optional colons, so a <sub alias="three dashes">---</sub> horizontal rule doesn't.
+
+@ 062 p
+Pastes. Claude Code wraps pasted text in tags of its own inside the message, and <lang xml:lang="ga-IE">comhrá</lang> was drawing them. Pastes are now drawn as a code block inside a quote: the tags go, the paste keeps its line breaks, and a pasted log or box-drawn table holds its shape instead of being run together into one paragraph. A paste with a line wider than the bubble makes the bubble full width, the same as a table.
+
+@ 063 p
+Copying. The bubble's border is drawn as ordinary characters, so selecting a reply with the mouse copies the border along with the words. <sub alias="slash copy clean">/copy-clean</sub> copies the current selection with the border taken off: one bar and one space either side of each line, and the top and bottom border rows. It only works in fullscreen, the default for anyone who started using Claude Code since 6 May 2026, since that's the only place a mod can see the selection. Claude Code's own <sub alias="slash copy">/copy</sub> still gives the last reply as plain Markdown anywhere.
+
+@ 064 h
+Traps.
+
+@ 065 li
+Boring glyphs only. <sub alias="a pencil glyph">✎</sub> and <sub alias="a cross glyph">✗</sub> fell back to emoji in Cascadia Code and drew a pencil with a question mark. <sub alias="plus or minus">±</sub>, <sub alias="an angle bracket">›</sub> and <sub alias="a times sign">×</sub> are old enough that any monospace font has them.
+
+@ 066 li
+The gutter glyph is painted, not laid out. The tool row opens with a blank line of its own margin, so a glyph placed beside it lands on that blank line, above the text. It's positioned one line down, left of the row, where it moves nothing and covers nothing.
+
+@ 067 li
+A store hiccup must never cost a prompt. Saving the time is wrapped so that if it fails, the message still goes. The time is decoration, the prompt isn't.
+
+@ 068 h
+Installing.
+
+@ 069 p
+Both mods install like any other <phoneme alphabet="ipa" ph="ˈplʌɡɪn">plugin</phoneme>, and the <sub alias="read me">README</sub> has the steps: <sub alias="dash dash plug in dir">--plugin-dir</sub> to try one for a session, reloading as you save, or <sub alias="claude plug in install">claude plugin install</sub> to keep it. <lang xml:lang="ga-IE">Litriú</lang> needs its setup script run once first, to download the dictionaries: <sub alias="setup dot P S one">setup.ps1</sub> for the lot, or <sub alias="setup dot S H">setup.sh</sub> for everything but the tech list.
+
+@ 070 p
+A mod isn't sandboxed: it runs with your permissions, and can approve tool calls your own rules would stop. These two never approve or block one, but read any mod before you install it, these included.
+
+@ 071 h
+Known limits.
+
+@ 072 li
+<sub alias="setup dot S H">setup.sh</sub> doesn't build the tech list yet. Building it means expanding <sub alias="scowl's">SCOWL's</sub> affix rules in a <sub alias="pozzix">POSIX</sub> shell, and that's a job in itself.
+
+@ 073 li
+A code block containing a <sub alias="pipe, three dashes, pipe">|---|</sub> line gets a full-width bubble too. It costs width and breaks nothing; telling the two apart would mean parsing the Markdown.
+
+@ 074 li
+<sub alias="slash copy clean">/copy-clean</sub> keeps the bubble's line breaks, so wrapped prose comes out broken at the bubble's width. It's for lifting a table or a block out of a reply; <sub alias="slash copy">/copy</sub> is for the whole thing.
+
+@ 075 li
+Send the same message twice and both copies show the later time. Two replies that open with the same 40 characters share the earlier one.
+
+@ 076 li
+When a table wraps text inside a cell, the continuation line starts with a space. That's Claude Code's table layout, not <lang xml:lang="ga-IE">comhrá</lang>, and it's on my list to report.
+
+@ 077 li
+In the desktop app both mods kinda work, and under Remote Control whatever they draw stays in the terminal on my machine.
+
+@ 078 h
+Changelog.
+
+@ 079 tr
+24 December 2026.<break time="250ms"/> Mod:<break time="100ms"/> <lang xml:lang="ga-IE">comhrá</lang>.<break time="200ms"/> What changed:<break time="100ms"/> Full-width bubbles for tables and wide pastes; pastes drawn as quoted code blocks without their tags; <sub alias="slash copy clean">/copy-clean</sub>.
+
+@ 080 tr
+24 December 2026.<break time="250ms"/> Mod:<break time="100ms"/> <lang xml:lang="ga-IE">litriú</lang>.<break time="200ms"/> What changed:<break time="100ms"/> The tech word list, built by <sub alias="setup dot P S one">setup.ps1</sub>, and the hand-kept <sub alias="english extra dot dic">english-extra.dic</sub>.
+
+@ 081 tr
+28 November 2026.<break time="250ms"/> Mod:<break time="100ms"/> both.<break time="200ms"/> What changed:<break time="100ms"/> Published with <prosody rate="-4%" pitch="+0.75%">Fun with Claude Code</prosody>.
+
+@ 082 p
+Two mods, one terminal, nothing crashed.<break time="500ms"/> For now.
+
+@ 083 outro
+This project page was last updated on 24 December 2026. This recording was made on 24 December 2026 for <sub alias="Tim Writes dot dev">timwrites.dev</sub>.
+
+@ 084 egg
+Dollar dot F S dot read.<break time="500ms"/> Pipe,<break time="150ms"/> three dashes,<break time="150ms"/> pipe.<break time="900ms"/> I told them I could do <phoneme alphabet="ipa" ph="ˈʃeɪkspɪɹ">Shakespeare</phoneme>.<break time="1000ms"/> Right so.<break time="400ms"/> Mind yourselves.

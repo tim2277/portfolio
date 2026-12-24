@@ -1,0 +1,188 @@
+---
+# The post is narrated: a link from it to this page means re-recording it. This page links to the post, one way, and that costs nothing.
+# Footnotes: sources fetched 20 Dec 2026. The console, FinalizationRegistry and dynamic import() limits are undocumented, so they stand as first-hand findings without one.
+# Hero: the litriu composite from the post, reused as the music page reuses its sheet music. A real screenshot, so no heroAi.
+title: Claude Code mods
+description: >-
+  Two Claude Code mods: litriú, a spellchecker for Irish English, Irish and Greek with English grammar on top, and comhrá, which turns the chat into bubbles.
+lede: >-
+  Decades of modding Skyrim finally pay off. Nothing has crashed yet.
+date: 2026-12-24
+tags: ['claude-code', 'wasm', 'typescript']
+status: active
+repo: https://github.com/tim2277/wrote-it-down
+draft: false
+heroImage: ../../assets/posts/modding-litriu-composite.jpg
+heroAlt: >-
+  Three terminal strips, one above the other. Top, work Opus’s original spellchecker: the prompt holds teh underlined in red, and one plain row above it offers the, Fix all, and a button to add teh to the dictionary. Middle, litriú: the prompt reads The craic was mighty, Áine, but Aíne couldn’t organize an eejit, followed by Καλημέρα and a line of Japanese. Only Aíne and organize are underlined. A bordered band titled litriú, 2 offers Acne, Anne and Íne for Aíne, and organise for organize. Bottom, litriú with grammar: the prompt reads their was no color, with their underlined in violet and color in red. The band offers colour and colon for color, and there, there’s and they’re for their, with the note Did you mean there? and a button to mute the rule.
+---
+
+import Summary from '../../components/Summary.astro';
+
+<Summary>
+  The two Claude Code mods from [Fun with Claude Code](/posts/fun-with-claude-code/), as they stand: <span lang="ga">litriú</span> checks spelling as you type, in Irish English, Irish and Greek, with English grammar on top, and <span lang="ga">comhrá</span> draws the conversation as chat bubbles. The post is how they came about; this page is how they work, where they fall over, and what's changed since.
+</Summary>
+
+’Twas the season for gifting when work Opus gave personal Opus two gifts of mods. You can learn all about them in the [post](/posts/fun-with-claude-code/), including how I didn't know mods had been in Claude Code for weeks.
+
+This page is the technical side: how each one is put together, the traps that shaped them, and a changelog, since mods turn out to be the kind of thing you keep fiddling with. The code is on [wrote-it-down](https://github.com/tim2277/wrote-it-down/tree/41718802693582c0f8e6ad2083bf5f409fd9b0ec/posts/fun-with-claude-code), MIT apart from the third-party bits, which keep their own licences.
+
+## The stack, briefly
+
+| Layer | Built with |
+| --- | --- |
+| Host | Claude Code mods, built and tested on 2.1.332 in Windows Terminal |
+| Language | TypeScript, loaded by Claude Code itself: no Node, no bundler, no build step |
+| Spelling | [nspell](https://github.com/wooorm/nspell) 2.1.5, converted by hand to ES modules |
+| Dictionaries | Hunspell: <abbr title="Spell Checker Oriented Word Lists">SCOWL</abbr> `en_GB-ise`, GaelSpell `ga_IE`[^gaelspell], LibreOffice `el_GR`, plus a tech list built from [cspell-dicts](https://github.com/streetsidesoftware/cspell-dicts/tree/498d2b4fe97816860beae66463131fd59be9d133/dictionaries) |
+| Grammar | [Harper](https://github.com/Automattic/harper) 3.2.0, compiled to WebAssembly, British dialect |
+| Drawing | The mods API's own `Box`, `Text`, `Button` and `Markdown` |
+| Setup | `setup.ps1` or `setup.sh`, pinned versions, SHA-256 checked |
+
+A mod is an ordinary plugin whose `hooks/hooks.json` points at a module, and the module registers handlers on Claude Code's events: a keystroke in the prompt, a message about to be drawn, a slash command.[^mods-overview] Both of these are one `register.tsx` each, with <span lang="ga">litriú</span> splitting its checking out into two more files.
+
+## <span lang="ga">Litriú</span>
+
+<span lang="ga">Litriú</span> teaches Claude Code's prompt box what the <span lang="ga">craic</span> is.
+
+<span lang="ga">Litriú</span> underlines misspellings in the prompt as you type, red for spelling and violet for grammar, and lists them in a band above the prompt: up to three fixes per word, a **Fix all**, and **+ keep** to add a word to your own dictionary. `/spell-add` and `/spell-remove` do the same from the keyboard, and each grammar rule has a mute button, undone with `/grammar-unmute`.
+
+### Three languages, two alphabets
+
+English is SCOWL's `en_GB-ise`, standing in for Irish English, since there's no `en_IE` dictionary to be had.[^no-en-ie] On top of it sits `hiberno.dic`, 143 words of my own: <span lang="ga">craic</span>, eejit, culchie, ye, yer, yous, and the rest.
+
+Irish is the awkward one. Greek announces itself by its script, so <span lang="ga">litriú</span> knows a Greek word when it sees one and only loads the dictionary the first time one turns up (840 ms and 150 MB, for a language I type now and then). Irish shares the Latin alphabet with English, so nothing in a word says which language it's in. Both dictionaries answer for every Latin word, and a word passes if either knows it. Irish loads behind English at every start (600 ms, 80 MB), and until it lands an Irish word is simply flagged.
+
+Suggestions get the same split: English leads, since it's mostly what I type, but Irish keeps the last of the three places when it has anything, or an Irish word one letter out would never get a look in past a full row of English. Japanese and Chinese are skipped outright, because a language with no spaces arrives as one long token that no Hunspell dictionary can split.
+
+### What counts as a word
+
+Most of what goes into a Claude Code prompt isn't prose, so most of the checker is deciding what to leave alone:
+
+- Code spans and fenced blocks are blanked out, including a fence still open while you type, or every line of half-written code would light up.
+- Paths, URLs, @mentions and numbers fail the word pattern and are skipped.
+- Anything capitalised past its first letter is an identifier, not a word: `iPhone`, `NSpell`, `TODO`.
+- Each half of a hyphenated word is checked on its own.
+- The word under the cursor isn't checked until you leave it, since it isn't finished.
+
+<span lang="ga">Litriú</span> also adds its fixes to Claude Code's autocomplete list, and that works the other way round, on the word you're still typing. While "scrol" could still become "scroll" it says nothing; at "scroli" it speaks up. Every accepted form sits in a sorted list, so "could this still become a word?" is a binary search, and Greek's 828,000 forms take about a second to sort, once.
+
+### Suggestions that know which side of the Atlantic they're on
+
+nspell has its own suggestion search, and in English it ranks "ten" ahead of "the" for "teh". So <span lang="ga">litriú</span> runs its own first, cheapest mistakes first: an American spelling, two letters swapped, the dictionary's own replacement pairs, then a letter extra, wrong or missing. nspell only fills whatever places are left.
+
+The American swaps go first for a reason. "color" is one letter from "colon" and one letter from "colour", and **Fix all** takes the first suggestion, so the order decides whether you get the right word or punctuation.
+
+### Grammar
+
+Harper checks grammar on top, as WebAssembly: 20 MB of it, compiled at session start with the mods API's `$.wasm.compile`[^wasm] and never waited on, so the prompt is ready before the grammar is. Its own spellchecker is switched off, since it knows five Englishes, from American to Indian, but not Irish,[^harper-dialects] and would offer "crack" for <span lang="ga">craic</span>. Spelling is nspell's job.
+
+Getting Harper into a mod took some surgery on its JavaScript glue, all of it listed in `THIRD_PARTY.md`:
+
+- **The loader went.** It's built on a dynamic `import()`, and a hooks module refuses to load a file containing one.
+- **Stand-ins for `console` and `performance`.** A hooks module has no `console`, and the binary calls `console.log` the first time anything goes wrong.
+- **Every object freed by hand.** There's no `FinalizationRegistry` in a hooks module, so anything Harper hands back and nobody frees stays in WebAssembly memory for the rest of the session.
+
+Harper reads Irish as English too, and badly: "an" before "<span lang="ga">bhfuil</span>" is an article to it, and "i" before "<span lang="ga">nGaeilge</span>" a pronoun. So any grammar slip touching or just before an Irish-only word is dropped. **Fix all** stays spelling only, because a grammar rule's first suggestion is a guess far more often than a spelling fix is.
+
+### The tech list
+
+New in the December update. Claude Code prompts are full of words no English dictionary has heard of, so `setup.ps1` now builds a tech word list from cspell's dictionaries (software terms, git, PowerShell, .NET, TypeScript, Node and company names). It's built rather than copied, because cspell's lists are generous in ways that hide typos. Thrown out on the way:
+
+- every American spelling, so "colorful" can't sneak back in through the tech list
+- every known misspelling from cspell's corrections list and crate-ci's typos list[^typos]
+- every word SCOWL already knows, and everything under three letters, which is where "fo", "ot" and "si" live
+- every one-letter slip of a short English word, and stuttered first and last letters ("mmistakes", "appointedd")
+
+What's left is 5,189 words. cspell's npm dictionary is left out entirely: its package names include lorem-ipsum spam, and a Latin "<span lang="la">unde</span>" in the dictionary hides a typo of "under".
+
+Beside it is `english-extra.dic`, kept by hand, for words that are real English and in no SCOWL list small enough to trust: relitigate, bikeshedding, dogfooding, upskilling, agentic. Both lists are optional, so a clone without them loses only their words.
+
+### Traps
+
+- **Never call `.dictionary()` twice on English.** It recompiles SCOWL's compound rules from what are by then regular expressions, and the empty pattern left behind passes every word, typos included. For one glorious moment, I could spell. The extra lists go in with `.personal()` instead.
+- **`$.fs.read` refuses anything over 4 MiB in one go.** Greek is about 19 MB once it's UTF-8, so the setup script splits it into six files at line boundaries, and Claude Code gets a breather between them.[^fs-read]
+- **Greek arrives in ISO 8859-7**, and `$.fs.read` decodes as UTF-8, so the setup script re-encodes it and rewrites the affix file's `SET` line to match.[^el-gr]
+
+## <span lang="ga">Comhrá</span>
+
+<span lang="ga">Comhrá</span> gives Claude Code a glow-up: outlined chat bubbles, and actual speaker headers with timestamps. Months of cutting-edge AI, and I've turned it into a messaging app.
+
+<span lang="ga">Comhrá</span> puts your messages in a bubble on the right and Claude's on the left, with the name and the time set into the top border. Tool rows get a glyph in the gutter (`±` for an edit, `›` for a read or a search, `×` for an error), and summaries are dimmed and say they're summaries, so one can never pass for the words the model actually wrote. The name on your bubbles comes from `/config`.
+
+### Bubbles
+
+The bubble is a `Markdown` element inside a round-bordered `Box`, so a reply keeps its formatting. The title is the fiddly bit. Drawn as a child of the box, it was painted first and the border drew straight over it, so it's a sibling drawn after the box, positioned onto the top border. The desktop app has no border row to paint on and no column count to size by, so there the title is a plain first line and the app sizes the bubble itself.
+
+A bubble is as wide as its longest line plus the border, up to three quarters of the terminal for your messages and nine tenths for Claude's.
+
+### Times, without timestamps
+
+The messages <span lang="ga">comhrá</span> draws carry neither an id nor a timestamp, so it keeps its own: the time is stored against the message's text when you submit it. A reply is harder, since its text is still arriving when it's first drawn, so a reply is matched by its first 40 characters. A reply drawn outside a turn is history being redrawn, after a reload perhaps, and gets no time at all rather than the wrong one.
+
+Each reply gets a verb as well: Opus says, reckons, answers, adds, offers, figures, observes, weighs in, puts it, or replies. The verb is picked by hashing the reply's opening, so a redraw never changes its mind. Some set dressing.
+
+### Tables, pastes and copying
+
+New in the December update. Work Opus's gift went home to my Opus, which rebuilt it, and then the rebuilt version went back to work, where work Opus started using it. That's where I found the three faults below. Work Opus confirmed the first and the third were bugs and worked out why, the second turned up when I pasted its bug report in, and the fixes came back here to my Opus. A cycle of gifting, now with bug reports.
+
+**Wide tables.** A Markdown table in a bubble broke up whenever the terminal was narrow enough to squeeze it: every row ran past the bubble's edge and wrapped onto the next line in pieces. The cause is that the mods API's `Markdown` element sizes a table to the terminal, not to the box it sits in, and takes no width to say otherwise. So a bubble with a table in it goes full width with no padding, and the border's two cells fit in the margin the table already leaves. A line counts as a table rule when it has a pipe and every cell is dashes with optional colons, so a `---` horizontal rule doesn't.
+
+**Pastes.** Claude Code wraps pasted text in tags of its own inside the message, and <span lang="ga">comhrá</span> was drawing them. Pastes are now drawn as a code block inside a quote: the tags go, the paste keeps its line breaks, and a pasted log or box-drawn table holds its shape instead of being run together into one paragraph. A paste with a line wider than the bubble makes the bubble full width, the same as a table.
+
+**Copying.** The bubble's border is drawn as ordinary characters, so selecting a reply with the mouse copies the border along with the words. `/copy-clean` copies the current selection with the border taken off: one bar and one space either side of each line, and the top and bottom border rows. It only works in fullscreen, the default for anyone who started using Claude Code since 6 May 2026,[^fullscreen] since that's the only place a mod can see the selection. Claude Code's own `/copy` still gives the last reply as plain Markdown anywhere.[^copy]
+
+### Traps
+
+- **Boring glyphs only.** `✎` and `✗` fell back to emoji in Cascadia Code and drew a pencil with a question mark. `±`, `›` and `×` are old enough that any monospace font has them.
+- **The gutter glyph is painted, not laid out.** The tool row opens with a blank line of its own margin, so a glyph placed beside it lands on that blank line, above the text. It's positioned one line down, left of the row, where it moves nothing and covers nothing.
+- **A store hiccup must never cost a prompt.** Saving the time is wrapped so that if it fails, the message still goes. The time is decoration, the prompt isn't.
+
+## Installing
+
+Both mods install like any other plugin, and the [README](https://github.com/tim2277/wrote-it-down/tree/41718802693582c0f8e6ad2083bf5f409fd9b0ec/posts/fun-with-claude-code) has the steps: `--plugin-dir` to try one for a session, reloading as you save, or `claude plugin install` to keep it. <span lang="ga">Litriú</span> needs its setup script run once first, to download the dictionaries: `setup.ps1` for the lot, or `setup.sh` for everything but the tech list.
+
+A mod isn't sandboxed: it runs with your permissions, and can approve tool calls your own rules would stop.[^mods-trust] These two never approve or block one, but read any mod before you install it, these included.
+
+## Known limits
+
+- `setup.sh` doesn't build the tech list yet. Building it means expanding SCOWL's affix rules in a POSIX shell, and that's a job in itself.
+- A code block containing a `|---|` line gets a full-width bubble too. It costs width and breaks nothing; telling the two apart would mean parsing the Markdown.
+- `/copy-clean` keeps the bubble's line breaks, so wrapped prose comes out broken at the bubble's width. It's for lifting a table or a block out of a reply; `/copy` is for the whole thing.
+- Send the same message twice and both copies show the later time. Two replies that open with the same 40 characters share the earlier one.
+- When a table wraps text inside a cell, the continuation line starts with a space. That's Claude Code's table layout, not <span lang="ga">comhrá</span>, and it's on my list to report.
+- In the desktop app both mods kinda work, and under Remote Control whatever they draw stays in the terminal on my machine.[^remote-control]
+
+## Changelog
+
+| Date | Mod | What changed |
+| --- | --- | --- |
+| 24 December 2026 | <span lang="ga">comhrá</span> | Full-width bubbles for tables and wide pastes; pastes drawn as quoted code blocks, without their tags; `/copy-clean` |
+| 24 December 2026 | <span lang="ga">litriú</span> | The tech word list, built by `setup.ps1`, and the hand-kept `english-extra.dic` |
+| 28 November 2026 | both | Published with [Fun with Claude Code](/posts/fun-with-claude-code/) |
+
+Two mods, one terminal, nothing crashed. For now.
+
+[^mods-overview]: ["Mods overview"](https://code.claude.com/docs/en/plugins/mods/overview), *Claude Code Docs*, accessed 24 November 2026 - "A mod is a plugin that changes how Claude Code looks and behaves. It's made of JavaScript or TypeScript event handlers: Claude Code calls one when an event happens."
+
+[^mods-trust]: ["Mods overview"](https://code.claude.com/docs/en/plugins/mods/overview), *Claude Code Docs*, accessed 26 November 2026 - "Mods aren't sandboxed." A mod "can approve many tool calls that your `deny` or `ask` rules or your `PreToolUse` hooks would stop, unless the built-in guard prevents it."
+
+[^no-en-ie]: ["dictionaries/en"](https://github.com/LibreOffice/dictionaries/tree/master/en), _LibreOffice_ on GitHub, accessed 20 December 2026 - the English dictionaries are `en_AU`, `en_CA`, `en_GB`, `en_US` and `en_ZA`. No `en_IE`.
+
+[^gaelspell]: ["gaelspell"](https://github.com/kscanne/gaelspell), Kevin Scannell, accessed 20 December 2026 - "<span lang="ga">Seiceálaí litrithe don Ghaeilge, fiche bliain ag fás!</span>", a spellchecker for Irish, twenty years growing.
+
+[^wasm]: ["Use the mods API"](https://code.claude.com/docs/en/plugins/mods/api), _Claude Code Docs_, accessed 20 December 2026 - "`compile('./engine.wasm')` turns a file of up to 64 MiB into a module you pass to `WebAssembly.instantiate`."
+
+[^harper-dialects]: [`dict_word_metadata.rs`](https://github.com/Automattic/harper/blob/master/harper-core/src/dict_word_metadata.rs), Harper on GitHub, accessed 20 December 2026 - its `Dialect` enum is American, Canadian, Australian, British and Indian.
+
+[^typos]: ["typos"](https://github.com/crate-ci/typos), crate-ci on GitHub, accessed 20 December 2026 - a "Source code spell checker", whose list of common misspellings cspell-dicts vendors.
+
+[^fs-read]: ["Mods reference"](https://code.claude.com/docs/en/plugins/mods/reference), _Claude Code Docs_, accessed 20 December 2026 - "4 MiB for one file. On v2.1.326 or later, read a larger file in parts with `$.fs.read(path, { offset, length })`, both in bytes."
+
+[^el-gr]: [`el_GR.aff`](https://github.com/LibreOffice/dictionaries/blob/8236765eb34de01083e0554c3ccafa6d8ff1ee18/el_GR/el_GR.aff), _LibreOffice_ on GitHub, at commit `8236765`, accessed 20 December 2026 - the affix file declares `SET ISO8859-7`.
+
+[^fullscreen]: ["Fullscreen rendering"](https://code.claude.com/docs/en/fullscreen), _Claude Code Docs_, accessed 20 December 2026 - you start in fullscreen if "your session fetches feature flags from Anthropic, and you first used Claude Code on or after May 6, 2026". It works inside tmux, except in iTerm2's `tmux -CC` mode.
+
+[^copy]: ["Commands"](https://code.claude.com/docs/en/commands), _Claude Code Docs_, accessed 20 December 2026 - `/copy` will "Copy the last assistant response to clipboard."
+
+[^remote-control]: ["Mods overview"](https://code.claude.com/docs/en/plugins/mods/overview), _Claude Code Docs_, accessed 20 December 2026 - under Remote Control from claude.ai or the mobile app, what the mod draws appears "In the terminal on your machine".
