@@ -16,7 +16,7 @@
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.6",
-    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/fraunces": "^6.0.1",
     "astro": "^7.4.13"
   },
   "allowScripts": {
@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "satteri": "^0.11.7",
+    "satteri": "^0.12.0",
     "typescript": "^6.0.3"
   }
 }
